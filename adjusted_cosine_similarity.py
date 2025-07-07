@@ -3,7 +3,7 @@ import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 
 def get_similar_movies_adjusted(movie_id, ratings_df, top_n=10):
-    movies = pd.read_csv('dataset/movies.csv')
+
     ratings_matrix = ratings_df.pivot_table(index='userId', columns='movieId', values='rating')
     user_mean = ratings_matrix.mean(axis=1)
     ratings_adjusted = ratings_matrix.sub(user_mean, axis=0)
@@ -14,5 +14,3 @@ def get_similar_movies_adjusted(movie_id, ratings_df, top_n=10):
         return []
     similar_scores = item_similarity_df[movie_id].sort_values(ascending=False)[1:top_n+1]
     return list(similar_scores.index)
-
-print(get_similar_movies_adjusted(1, pd.read_csv('dataset/ratings.csv')))

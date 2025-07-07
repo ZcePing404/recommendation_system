@@ -20,10 +20,10 @@ def get_tmdb_image(tmdb_id):
     if response.status_code != 200:
         return None
     data = response.json()
+    
+    posters = data.get("posters", [])[0]["file_path"]
 
-    backdrop = data.get("backdrops", [])[0]["file_path"]
-
-    return f"https://image.tmdb.org/t/p/w500{backdrop}"
+    return f"https://image.tmdb.org/t/p/w500{posters}"
 
 def show_movie_option():
     return load_movie()
@@ -50,17 +50,18 @@ def recommend_movie():
             merged_df = pd.merge(movie_dataset, link_dataset[['movieId', 'tmdbId']], on='movieId')
 
             # You can add item-based recommendation logic here instead of just top 10
-            filtered_movies = merged_df[merged_df['movieId'].isin(relevant_movie)].head(10)# Replace this with similar movies if needed
+            filtered_movies = merged_df[merged_df['movieId'].isin(relevant_movie)].head(10)
             filtered_movies_adjusted = merged_df[merged_df['movieId'].isin(relevent_movie_adjustedcs)].head(10)
             
             # Prepare movie data
-            for _, row in filtered_movies.iterrows():
+            for index, row in filtered_movies.iterrows():
                 image_url = get_tmdb_image(row["tmdbId"])
                 movies_to_show.append({
                     "title": row["title"],
                     "genres": row["genres"],
                     "image_url": image_url
                 })
+
             for _, row in filtered_movies_adjusted.iterrows():
                 image_url = get_tmdb_image(row["tmdbId"])
                 movies_to_show_adjustedcs.append({
