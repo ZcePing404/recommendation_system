@@ -48,8 +48,8 @@
                     <label for="movie-select" class="welcome-text">Get Recommendation:</label>
                     <select name="movie" id="movie-select" class="select2" style="width: 300px;">
                         <option value="" disabled selected>Select a movie</option>
-                        {% for title in movie_titles %}
-                            <option value="{{ title }}" {% if title == select_recommend %}selected{% endif %}>{{ title }}</option>
+                        {% for movie in movie_list %}
+                            <option value="{{ movie.movieId }}" {% if movie.movieId == select_recommend %}selected{% endif %}>{{ movie.title }}</option>
                         {% endfor %}
                     </select>
                     <button type="submit" class="recommend-btn">Get Recommend</button>                                                            
@@ -79,6 +79,7 @@
             </div>
         </div>
         {% endif %}
+        
     </div>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>

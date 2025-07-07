@@ -1,64 +1,23 @@
-from flask import Flask, render_template, request, abort
-import requests
 import pandas as pd
+from sklearn.metrics.pairwise import cosine_similarity
 
-app = Flask(__name__)
-def load_movie():
-    return pd.read_csv("dataset/movies.csv")
+def get_similar_movies(selected_movie_id, ratings_df, top_n=10):
+    # Create movie-user matrix (rows: movies, columns: users)
+    movie_user_matrix = ratings_df.pivot_table(index='movieId', columns='userId', values='rating').fillna(0)
 
-def get_tmdb_image(tmdb_id):
-    url = f"https://api.themoviedb.org/3/movie/{tmdb_id}/images"
+    # Compute cosine similarity between movies (rows)
+    cosine_sim = cosine_similarity(movie_user_matrix)
 
-    headers = {
-        "accept": "application/json",
-        "Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIyNzg3MzQ0ZThkYmI5OWMwNTIzNzFjNzE0ZmZjMThkMCIsIm5iZiI6MTc1MTcyMzEwMS45NTksInN1YiI6IjY4NjkyYzVkYTVhOTM3MGNlMzEwMzAzZiIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.M9nin8onBcuqqsZhNFMgoC4IO7DA1ThTflKhKevwplQ"
-    }
+    # Wrap into DataFrame for easier access
+    similarity_df = pd.DataFrame(cosine_sim, index=movie_user_matrix.index, columns=movie_user_matrix.index)
 
-    response = requests.get(url, headers=headers)
-    if response.status_code != 200:
-        return None
-    data = response.json()
+    # Get top N similar movies
+    if selected_movie_id not in similarity_df.index:
+        return pd.DataFrame()  # return empty if movie not found
 
-    backdrop = data.get("backdrops", [])[0]["file_path"]
+    sim_scores = similarity_df[selected_movie_id].sort_values(ascending=False)
 
-    return f"https://image.tmdb.org/t/p/w500{backdrop}"
+    top_movie_ids = sim_scores.iloc[1:top_n+1].index  # exclude self (first row)
 
-def show_movie_option():
-    return load_movie()
-
-@app.route("/", methods=["GET", "POST"])
-def recommend_movie():
-    movies_to_show = []
-    selected_movie = ''
-
-    if request.method == "POST":
-        selected_movie = request.form.get("movie")  # Get selected movie from form
-        if selected_movie:
-            # Load datasets
-            movie_dataset = load_movie()
-            link_dataset = pd.read_csv("dataset/links.csv", dtype={"imdbId": str})
-            link_dataset['tmdbId'] = link_dataset['tmdbId'].astype('Int64')
-
-            # Merge datasets
-            merged_df = pd.merge(movie_dataset, link_dataset[['movieId', 'tmdbId']], on='movieId')
-
-            # You can add item-based recommendation logic here instead of just top 10
-            top_movies = merged_df.head(10)  # Replace this with similar movies if needed
-
-            # Prepare movie data
-            for _, row in top_movies.iterrows():
-                image_url = get_tmdb_image(row["tmdbId"])
-                movies_to_show.append({
-                    "title": row["title"],
-                    "genres": row["genres"],
-                    "image_url": image_url
-                })
-
-    # For the dropdown, load list of movie titles
-    movie_list = load_movie()["title"].tolist()
-
-    return render_template("index.html", movie_titles=movie_list, movies=movies_to_show, select_recommend=selected_movie)
-
-
-if __name__ == "__main__":
-    app.run(debug=True)
+    # Return result as DataFrame of similar movies
+    return top_movie_ids
