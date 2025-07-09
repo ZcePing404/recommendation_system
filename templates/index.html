@@ -101,6 +101,29 @@
             </div>
         </div>
         {% endif %}
+        {% if movies_pearson %}
+        <div class="movie-list-container">
+            <h1 class="movie-list-title">Recommended For You (Pearson Correlation)</h1>
+            <div class="movie-list-wrapper">
+                <div class="movie-list">
+                    {% for movie in movies_pearson %}
+                    <div class="movie-list-item">
+                        {% if movie.image_url %}
+                            <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
+                        {% else %}
+                            <p>No image available</p>
+                        {% endif %}
+                        <span class="movie-list-item-title">{{ movie.title }}</span>
+                        <p class="movie-list-item-desc">{{ movie.genres }}</p>
+                        <button class="movie-list-item-button">Watch</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                <i class="fas fa-chevron-right arrow"></i>
+            </div>
+        </div>
+        {% endif %}
+
         
     </div>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
