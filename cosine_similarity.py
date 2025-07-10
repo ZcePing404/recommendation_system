@@ -6,7 +6,7 @@ def get_similar_movies(selected_movie_id, ratings_df, top_n=10):
     movie_user_matrix = ratings_df.pivot_table(index='movieId', columns='userId', values='rating').fillna(0)
 
     # Compute cosine similarity between movies (rows)
-    cosine_sim = cosine_similarity(movie_user_matrix)
+    cosine_sim = cosine_similarity(movie_user_matrix) #calculate the value between each of the movie
 
     # Wrap into DataFrame for easier access
     similarity_df = pd.DataFrame(cosine_sim, index=movie_user_matrix.index, columns=movie_user_matrix.index)

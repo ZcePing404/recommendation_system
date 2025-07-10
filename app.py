@@ -2,12 +2,34 @@ from flask import Flask, render_template, request
 from cosine_similarity import get_similar_movies
 from adjusted_cosine_similarity import get_similar_movies_adjusted
 from pearson_correlation import get_similar_movies_pearson
+import matplotlib.pyplot as plt
+import seaborn as sns
 import requests
 import pandas as pd
 
 app = Flask(__name__)
+
 def load_movie():
-    return pd.read_csv("dataset/movies.csv")
+    movie_dataset = pd.read_csv("dataset/movies.csv").copy()
+    link_dataset = pd.read_csv("dataset/links.csv", dtype={"imdbId": str}).copy()
+    link_dataset['tmdbId'] = link_dataset['tmdbId'].astype('Int64')
+    rating_dataset = pd.read_csv("dataset/ratings.csv").copy()
+    return movie_dataset, link_dataset, rating_dataset
+
+def clean_data(movie_dataset, link_dataset, rating_dataset=""):
+    nan_rows = link_dataset[link_dataset['tmdbId'].isna()]
+    null_tmdb_ids = set(nan_rows['movieId'])
+
+    # drop row with null value and the relevant dataset
+    cleaned_movie_df = movie_dataset[~movie_dataset['movieId'].isin(null_tmdb_ids)]
+    cleaned_rating_df = rating_dataset[~rating_dataset['movieId'].isin(null_tmdb_ids)]
+    cleaned_link_df = link_dataset.dropna(subset=['tmdbId'])
+
+    # Remove those movie just have 1 rate 
+    counts = cleaned_rating_df['movieId'].value_counts()
+    cleaned_rating_df = cleaned_rating_df[cleaned_rating_df.movieId.isin(counts[(counts >= 1)].index)]
+
+    return cleaned_movie_df, cleaned_link_df, cleaned_rating_df
 
 def get_tmdb_image(tmdb_id):
     url = f"https://api.themoviedb.org/3/movie/{tmdb_id}/images"
@@ -26,8 +48,11 @@ def get_tmdb_image(tmdb_id):
 
     return f"https://image.tmdb.org/t/p/w500{posters}"
 
-def show_movie_option():
-    return load_movie()
+## GLOBAL VARIABLE ##
+# Load datasets
+movie_dataset, link_dataset, rating_dataset = load_movie()
+#Retrieve cleaned data
+movie_df, link_df, rating_df = clean_data(movie_dataset, link_dataset, rating_dataset)
 
 @app.route("/", methods=["GET", "POST"])
 def recommend_movie():
@@ -40,20 +65,30 @@ def recommend_movie():
         selected_movie_id = int(request.form.get("movie"))  # Get selected movie from form
         if selected_movie_id:
 
-            # Load datasets
-            movie_dataset = load_movie()
-            link_dataset = pd.read_csv("dataset/links.csv", dtype={"imdbId": str})
-            link_dataset['tmdbId'] = link_dataset['tmdbId'].astype('Int64')
-            rating_dataset = pd.read_csv("dataset/ratings.csv")
+            # movie_counts = rating_dataset['movieId'].value_counts().sort_values(ascending=False)
+            # movie_counts_sorted = movie_counts.sort_values(ascending=False)
+            # movie_counts_df = movie_counts_sorted.reset_index()
+            # movie_counts_df.columns = ['movieId', 'rating_count']
+            # movie_counts_df.to_csv("output/movie_rating_counts.csv", index=False)
+            # bins = [1, 2, 50, 100, 200, movie_counts.max()]
 
-            relevant_movie = get_similar_movies(selected_movie_id, rating_dataset)
-            relevent_movie_adjustedcs = get_similar_movies_adjusted(selected_movie_id, rating_dataset)
-            relevant_movie_pearson = get_similar_movies_pearson(selected_movie_id, rating_dataset)
+            # plt.figure()
+            # plt.hist(movie_counts, bins=bins)
+            # plt.xlabel('Number of Ratings per Movie')
+            # plt.ylabel('Number of Movies')
+            # plt.title('Distribution of Movie Rating Counts')
+            # plt.xticks(bins)
+            # plt.tight_layout()
+            # plt.show()
+
+            relevant_movie = get_similar_movies(selected_movie_id, rating_df)
+            relevent_movie_adjustedcs = get_similar_movies_adjusted(selected_movie_id, rating_df)
+            relevant_movie_pearson = get_similar_movies_pearson(selected_movie_id, rating_df)
 
             # Merge datasets
-            merged_df = pd.merge(movie_dataset, link_dataset[['movieId', 'tmdbId']], on='movieId')
+            merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
 
-            # You can add item-based recommendation logic here instead of just top 10
+            # Filter top 10 movie
             filtered_movies = merged_df[merged_df['movieId'].isin(relevant_movie)].head(10)
             filtered_movies_adjusted = merged_df[merged_df['movieId'].isin(relevent_movie_adjustedcs)].head(10)
             filtered_movies_pearson = merged_df[merged_df['movieId'].isin(relevant_movie_pearson)].head(10)
@@ -84,7 +119,7 @@ def recommend_movie():
                 })
 
     # For the dropdown, load list of movie titles
-    movie_list = load_movie()[['movieId', 'title']].to_dict(orient='records')
+    movie_list = movie_df[['movieId', 'title']].to_dict(orient='records')
 
     return render_template("index.html", movie_list=movie_list, movies=movies_to_show, movies_adjusted=movies_to_show_adjustedcs, movies_pearson=movies_to_show_pearson, select_recommend=selected_movie_id)
 
