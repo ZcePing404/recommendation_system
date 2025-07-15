@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request
 from cosine_similarity import get_similar_movies
 from adjusted_cosine_similarity import get_similar_movies_adjusted
+from adjusted_cosine_similarity import get_similar_movies_adjusted_content
 from pearson_correlation import get_similar_movies_pearson
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -82,7 +83,7 @@ def recommend_movie():
             # plt.show()
 
             relevant_movie = get_similar_movies(selected_movie_id, rating_df)
-            relevent_movie_adjustedcs = get_similar_movies_adjusted(selected_movie_id, rating_df)
+            relevent_movie_adjustedcs = get_similar_movies_adjusted_content(selected_movie_id, rating_df, movie_df)
             relevant_movie_pearson = get_similar_movies_pearson(selected_movie_id, rating_df)
 
             # Merge datasets
