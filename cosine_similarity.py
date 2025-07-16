@@ -3,7 +3,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 def get_similar_movies(selected_movie_id, ratings_df, top_n=10):
     # Create movie-user matrix (rows: movies, columns: users)
-    movie_user_matrix = ratings_df.pivot_table(index='movieId', columns='userId', values='rating').fillna(0)
+    pivot_filled = ratings_df.pivot_table(index='movieId', columns='userId', values='rating')
+    movie_user_matrix = pivot_filled.apply(lambda x: x.fillna(x.mean()), axis=1) #handle NaN value using impute method that calculate each movie self mean rate
 
     # Compute cosine similarity between movies (rows)
     cosine_sim = cosine_similarity(movie_user_matrix) #calculate the value between each of the movie

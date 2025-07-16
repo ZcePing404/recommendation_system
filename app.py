@@ -17,19 +17,23 @@ def load_movie():
     rating_dataset = pd.read_csv("dataset/ratings.csv").copy()
     return movie_dataset, link_dataset, rating_dataset
 
-def clean_data(movie_dataset, link_dataset, rating_dataset=""):
-    nan_rows = link_dataset[link_dataset['tmdbId'].isna()]
-    null_tmdb_ids = set(nan_rows['movieId'])
+def clean_data(movie_dataset, link_dataset, rating_dataset):
+    # Drop rows with null tmdbId and get their movieIds
+    null_tmdb_ids = set(link_dataset[link_dataset['tmdbId'].isna()]['movieId'])
 
-    # drop row with null value and the relevant dataset
+    # Remove rows in all datasets with null tmdbId
+    cleaned_link_df = link_dataset.dropna(subset=['tmdbId'])
     cleaned_movie_df = movie_dataset[~movie_dataset['movieId'].isin(null_tmdb_ids)]
     cleaned_rating_df = rating_dataset[~rating_dataset['movieId'].isin(null_tmdb_ids)]
-    cleaned_link_df = link_dataset.dropna(subset=['tmdbId'])
 
-    # Remove those movie just have 1 rate 
-    counts = cleaned_rating_df['movieId'].value_counts()
-    cleaned_rating_df = cleaned_rating_df[cleaned_rating_df.movieId.isin(counts[(counts >= 1)].index)]
+    # Remove movies with fewer than 50 ratings
+    movie_counts = cleaned_rating_df['movieId'].value_counts()
+    valid_movie_ids = movie_counts[movie_counts >= 50].index
+    cleaned_rating_df = cleaned_rating_df[cleaned_rating_df['movieId'].isin(valid_movie_ids)]
 
+    # filter movies and links again to match cleaned ratings
+    cleaned_movie_df = cleaned_movie_df[cleaned_movie_df['movieId'].isin(valid_movie_ids)]
+    cleaned_link_df = cleaned_link_df[cleaned_link_df['movieId'].isin(valid_movie_ids)]
     return cleaned_movie_df, cleaned_link_df, cleaned_rating_df
 
 def get_tmdb_image(tmdb_id):

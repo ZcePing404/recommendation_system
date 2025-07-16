@@ -22,10 +22,10 @@ def get_similar_movies_pearson(selected_movie_id, ratings_df, top_n=10):
     # Join with number of ratings
     corr_movies = corr_movies.join(ratings_count)
     # Filter movies with sufficient number of ratings
-    filtered = corr_movies[corr_movies['num_ratings'] > 50]
+    # filtered = corr_movies[corr_movies['num_ratings'] > 50]
     
     # Return top N most correlated movies
-    return list(filtered.sort_values('correlation', ascending=False).head(top_n+1).index)[1:top_n+1]
+    return list(corr_movies.sort_values('correlation', ascending=False).head(top_n+1).index)[1:top_n+1]
 
     #return filtered.sort_values('correlation', ascending=False).head(top_n)
     #this dataframe contains the correlation values
