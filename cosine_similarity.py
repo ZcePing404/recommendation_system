@@ -1,24 +1,37 @@
 import pandas as pd
+import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
 
-def get_similar_movies(selected_movie_id, ratings_df, top_n=10):
-    # Create movie-user matrix (rows: movies, columns: users)
-    pivot_filled = ratings_df.pivot_table(index='movieId', columns='userId', values='rating')
-    movie_user_matrix = pivot_filled.apply(lambda x: x.fillna(x.mean()), axis=1) #handle NaN value using impute method that calculate each movie self mean rate
+def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movies=10):
+    # Create user-movie matrix
+    user_pivot_table = ratings_df.pivot_table(index='userId', columns='movieId', values='rating')
 
-    # Compute cosine similarity between movies (rows)
-    cosine_sim = cosine_similarity(movie_user_matrix) #calculate the value between each of the movie
+    # Fill missing values with movie average (helps compute similarity)
+    user_movie_matrix = user_pivot_table.apply(lambda col: col.fillna(col.mean()), axis=0)
 
-    # Wrap into DataFrame for easier access
-    similarity_df = pd.DataFrame(cosine_sim, index=movie_user_matrix.index, columns=movie_user_matrix.index)
+    # Compute cosine similarity between users
+    similarity_matrix = cosine_similarity(user_movie_matrix)
+    similarity_df = pd.DataFrame(similarity_matrix, index=user_movie_matrix.index, columns=user_movie_matrix.index)
 
-    # Get top N similar movies
-    if selected_movie_id not in similarity_df.index:
-        return pd.DataFrame()  # return empty if movie not found
+    # Get top N similar users (excluding self)
+    similar_users = similarity_df[selected_user_id].drop(index=selected_user_id).sort_values(ascending=False)
+    top_similar_users = similar_users.head(top_n_users)
+    sim_scores = top_similar_users.values  # numpy array
+    top_similar_user_ids = top_similar_users.index.tolist()
 
-    sim_scores = similarity_df[selected_movie_id].sort_values(ascending=False)
+    # Get the list of user rated movies
+    user_rated_movies = set(user_pivot_table.loc[selected_user_id].dropna().index)
 
-    top_movie_ids = sim_scores.iloc[1:top_n+1].index  # exclude self (first row)
+    # Remove the user rated movies
+    similar_users_ratings = user_pivot_table.loc[top_similar_user_ids].drop(columns=user_rated_movies, errors='ignore')
+    similar_users_ratings = similar_users_ratings.dropna(axis=1, how='all') # Remove the unrated movie column by the similar user
 
-    # Return result as DataFrame of similar movies
-    return top_movie_ids
+    # Weighted sum of ratings and sum of similarities
+    weighted_ratings = similar_users_ratings.fillna(0).T.dot(sim_scores) #fillna(0) to prevent result is NaN value
+    # Convert to Series and clean
+    movie_scores = pd.Series(weighted_ratings, index=weighted_ratings.index)
+
+    # Return top N recommended movie IDs
+    top_recommendations = movie_scores.sort_values(ascending=False).head(20)
+    print(top_recommendations)
+    return top_recommendations.index.tolist()  # return as list of movie IDs

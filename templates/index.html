@@ -24,13 +24,10 @@
             <div class="menu-container">
                 <ul class="menu-list">
                     <li class="menu-list-item active">Home</li>
-                    <li class="menu-list-item">Movies</li>
-                    <!-- <li class="menu-list-item">Series</li>
-                    <li class="menu-list-item">Popular</li>
-                    <li class="menu-list-item">Trends</li> -->
                 </ul>
             </div>
-            <div class="profile-container">
+            <button id="open-login">Login</button>
+            <div class="profile-container">      
                 <div class="toggle">
                     <i class="fas fa-moon toggle-icon"></i>
                     <i class="fas fa-sun toggle-icon"></i>
@@ -42,86 +39,113 @@
     <div class="container">
         <div class="content-container">
             <form method="POST" action="/">
-            <div class="featured-content">
-                <div class="center-box">
-                    <h2 class="welcome-text">Welcome Guest</h2>
-                    <label for="movie-select" class="welcome-text">Get Recommendation:</label>
-                    <select name="movie" id="movie-select" class="select2" style="width: 300px;">
-                        <option value="" disabled selected>Select a movie</option>
-                        {% for movie in movie_list %}
-                            <option value="{{ movie.movieId }}" {% if movie.movieId == select_recommend %}selected{% endif %}>{{ movie.title }}</option>
-                        {% endfor %}
-                    </select>
-                    <button type="submit" class="recommend-btn">Get Recommend</button>                                                            
+                <div class="featured-content">
+                    <div class="center-box">
+                        <h2 class="welcome-text">Login to Your Account</h2>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span class="welcome-text">User ID:</span>
+                                <select name="user" id="user-select" class="select2" style="width: 150px;">
+                                    <option value="">Please select an option</option>
+                                    {% for userId in user_list %}
+                                        <option value="{{ userId }}" {% if userId == select_recommend %}selected{% endif %}>{{ userId }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        <button type="submit" class="recommend-btn">Login</button>                                                            
+                    </div>
                 </div>
-            </div>
             </form>
         </div>
-        {% if movies %}
-        <div class="movie-list-container">
-            <h1 class="movie-list-title">Recommended For You</h1>
-            <div class="movie-list-wrapper">
-                <div class="movie-list">
-                    {% for movie in movies %}
-                    <div class="movie-list-item">
-                        {% if movie.image_url %}
-                            <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
-                        {% else %}
-                            <p>No image available</p>
-                        {% endif %}
-                        <span class="movie-list-item-title">{{ movie.title }}</span>
-                        <p class="movie-list-item-desc">{{ movie.genres }}</p>
-                        <button class="movie-list-item-button">Watch</button>
+        {% if is_collab == 1 %}
+            {% if movies %}
+            <div class="movie-list-container">
+                <h1 class="movie-list-title">Recommended For You</h1>
+                <div class="movie-list-wrapper">
+                    <div class="movie-list">
+                        {% for movie in movies %}
+                        <div class="movie-list-item">
+                            {% if movie.image_url %}
+                                <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
+                            {% else %}
+                                <p>No image available</p>
+                            {% endif %}
+                            <span class="movie-list-item-title">{{ movie.title }}</span>
+                            <p class="movie-list-item-desc">{{ movie.genres }}</p>
+                            <button class="movie-list-item-button">Watch</button>
+                        </div>
+                        {% endfor %}
                     </div>
-                    {% endfor %}
+                    <i class="fas fa-chevron-right arrow"></i>
                 </div>
-                <i class="fas fa-chevron-right arrow"></i>
             </div>
-        </div>
-        {% endif %}
-        {% if movies_adjusted %}
-        <div class="movie-list-container">
-            <h1 class="movie-list-title">Recommended For You (Adjusted Cosine)</h1>
-            <div class="movie-list-wrapper">
-                <div class="movie-list">
-                    {% for movie in movies_adjusted %}
-                    <div class="movie-list-item">
-                        {% if movie.image_url %}
-                            <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
-                        {% else %}
-                            <p>No image available</p>
-                        {% endif %}
-                        <span class="movie-list-item-title">{{ movie.title }}</span>
-                        <p class="movie-list-item-desc">{{ movie.genres }}</p>
-                        <button class="movie-list-item-button">Watch</button>
+            {% endif %}
+            {% if movies_adjusted %}
+            <div class="movie-list-container">
+                <h1 class="movie-list-title">Recommended For You (Adjusted Cosine)</h1>
+                <div class="movie-list-wrapper">
+                    <div class="movie-list">
+                        {% for movie in movies_adjusted %}
+                        <div class="movie-list-item">
+                            {% if movie.image_url %}
+                                <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
+                            {% else %}
+                                <p>No image available</p>
+                            {% endif %}
+                            <span class="movie-list-item-title">{{ movie.title }}</span>
+                            <p class="movie-list-item-desc">{{ movie.genres }}</p>
+                            <button class="movie-list-item-button">Watch</button>
+                        </div>
+                        {% endfor %}
                     </div>
-                    {% endfor %}
+                    <i class="fas fa-chevron-right arrow"></i>
                 </div>
-                <i class="fas fa-chevron-right arrow"></i>
             </div>
-        </div>
-        {% endif %}
-        {% if movies_pearson %}
-        <div class="movie-list-container">
-            <h1 class="movie-list-title">Recommended For You (Pearson Correlation)</h1>
-            <div class="movie-list-wrapper">
-                <div class="movie-list">
-                    {% for movie in movies_pearson %}
-                    <div class="movie-list-item">
-                        {% if movie.image_url %}
-                            <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
-                        {% else %}
-                            <p>No image available</p>
-                        {% endif %}
-                        <span class="movie-list-item-title">{{ movie.title }}</span>
-                        <p class="movie-list-item-desc">{{ movie.genres }}</p>
-                        <button class="movie-list-item-button">Watch</button>
+            {% endif %}
+            {% if movies_pearson %}
+            <div class="movie-list-container">
+                <h1 class="movie-list-title">Recommended For You (Pearson Correlation)</h1>
+                <div class="movie-list-wrapper">
+                    <div class="movie-list">
+                        {% for movie in movies_pearson %}
+                        <div class="movie-list-item">
+                            {% if movie.image_url %}
+                                <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
+                            {% else %}
+                                <p>No image available</p>
+                            {% endif %}
+                            <span class="movie-list-item-title">{{ movie.title }}</span>
+                            <p class="movie-list-item-desc">{{ movie.genres }}</p>
+                            <button class="movie-list-item-button">Watch</button>
+                        </div>
+                        {% endfor %}
                     </div>
-                    {% endfor %}
+                    <i class="fas fa-chevron-right arrow"></i>
                 </div>
-                <i class="fas fa-chevron-right arrow"></i>
             </div>
-        </div>
+            {% endif %}
+        {% else %}
+            {% if movies_to_show_content_based %}
+            <div class="movie-list-container">
+                <h1 class="movie-list-title">Recommended For You (Pearson Correlation)</h1>
+                <div class="movie-list-wrapper">
+                    <div class="movie-list">
+                        {% for movie in movies_pearson %}
+                        <div class="movie-list-item">
+                            {% if movie.image_url %}
+                                <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
+                            {% else %}
+                                <p>No image available</p>
+                            {% endif %}
+                            <span class="movie-list-item-title">{{ movie.title }}</span>
+                            <p class="movie-list-item-desc">{{ movie.genres }}</p>
+                            <button class="movie-list-item-button">Watch</button>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <i class="fas fa-chevron-right arrow"></i>
+                </div>
+            </div>
+            {% endif %}
         {% endif %}
 
         

@@ -1,10 +1,8 @@
 from flask import Flask, render_template, request
 from cosine_similarity import get_similar_movies
 from adjusted_cosine_similarity import get_similar_movies_adjusted
-from adjusted_cosine_similarity import get_similar_movies_adjusted_content
 from pearson_correlation import get_similar_movies_pearson
-import matplotlib.pyplot as plt
-import seaborn as sns
+from content_based import recommend_based_genres
 import requests
 import pandas as pd
 
@@ -26,14 +24,6 @@ def clean_data(movie_dataset, link_dataset, rating_dataset):
     cleaned_movie_df = movie_dataset[~movie_dataset['movieId'].isin(null_tmdb_ids)]
     cleaned_rating_df = rating_dataset[~rating_dataset['movieId'].isin(null_tmdb_ids)]
 
-    # Remove movies with fewer than 50 ratings
-    movie_counts = cleaned_rating_df['movieId'].value_counts()
-    valid_movie_ids = movie_counts[movie_counts >= 50].index
-    cleaned_rating_df = cleaned_rating_df[cleaned_rating_df['movieId'].isin(valid_movie_ids)]
-
-    # filter movies and links again to match cleaned ratings
-    cleaned_movie_df = cleaned_movie_df[cleaned_movie_df['movieId'].isin(valid_movie_ids)]
-    cleaned_link_df = cleaned_link_df[cleaned_link_df['movieId'].isin(valid_movie_ids)]
     return cleaned_movie_df, cleaned_link_df, cleaned_rating_df
 
 def get_tmdb_image(tmdb_id):
@@ -64,69 +54,92 @@ def recommend_movie():
     movies_to_show = []
     movies_to_show_adjustedcs = []
     movies_to_show_pearson = []
-    selected_movie_id = ''
+    movies_to_show_content_based = []
+    selected_user_id = ''
+    is_collab = 1
+
+    # Group by userId
+    user_list = rating_df.groupby('userId')['movieId']
 
     if request.method == "POST":
-        selected_movie_id = int(request.form.get("movie"))  # Get selected movie from form
-        if selected_movie_id:
+        selected_user_id = int(request.form.get("user"))  # Get selected movie from form
+        if selected_user_id:
+            # count the user rated movie
+            user_rated_count = user_list.count()
 
-            # movie_counts = rating_dataset['movieId'].value_counts().sort_values(ascending=False)
-            # movie_counts_sorted = movie_counts.sort_values(ascending=False)
-            # movie_counts_df = movie_counts_sorted.reset_index()
-            # movie_counts_df.columns = ['movieId', 'rating_count']
-            # movie_counts_df.to_csv("output/movie_rating_counts.csv", index=False)
-            # bins = [1, 2, 50, 100, 200, movie_counts.max()]
+            # Get the number of ratings for the selected movie
+            selected_user_rating_count = user_rated_count.get(selected_user_id, 0)  # default to 0 if not found
+            print(selected_user_rating_count)
 
-            # plt.figure()
-            # plt.hist(movie_counts, bins=bins)
-            # plt.xlabel('Number of Ratings per Movie')
-            # plt.ylabel('Number of Movies')
-            # plt.title('Distribution of Movie Rating Counts')
-            # plt.xticks(bins)
-            # plt.tight_layout()
-            # plt.show()
+            if selected_user_rating_count >= 15:
+                # Use collaborative filtering
+                relevant_movie_cosine_similarity = get_similar_movies(selected_user_id, rating_df)
+                # relevent_movie_adjustedcs = get_similar_movies_adjusted(selected_user_id, rating_df)
+                # relevant_movie_pearson = get_similar_movies_pearson(selected_user_id, rating_df)
 
-            relevant_movie = get_similar_movies(selected_movie_id, rating_df)
-            relevent_movie_adjustedcs = get_similar_movies_adjusted_content(selected_movie_id, rating_df, movie_df)
-            relevant_movie_pearson = get_similar_movies_pearson(selected_movie_id, rating_df)
+                # Merge datasets
+                merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
 
-            # Merge datasets
-            merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
+                # Filter top 10 movie
+                filtered_movies_cosine = merged_df[merged_df['movieId'].isin(relevant_movie_cosine_similarity)].head(10)
+                # filtered_movies_adjusted = merged_df[merged_df['movieId'].isin(relevent_movie_adjustedcs)].head(10)
+                # filtered_movies_pearson = merged_df[merged_df['movieId'].isin(relevant_movie_pearson)].head(10)
+                 
+                # Prepare movie data
+                for _, row in filtered_movies_cosine.iterrows():
+                    image_url = get_tmdb_image(row["tmdbId"])
+                    movies_to_show.append({
+                        "title": row["title"],
+                        "genres": row["genres"],
+                        "image_url": image_url
+                    })
 
-            # Filter top 10 movie
-            filtered_movies = merged_df[merged_df['movieId'].isin(relevant_movie)].head(10)
-            filtered_movies_adjusted = merged_df[merged_df['movieId'].isin(relevent_movie_adjustedcs)].head(10)
-            filtered_movies_pearson = merged_df[merged_df['movieId'].isin(relevant_movie_pearson)].head(10)
-            
-            # Prepare movie data
-            for _, row in filtered_movies.iterrows():
-                image_url = get_tmdb_image(row["tmdbId"])
-                movies_to_show.append({
-                    "title": row["title"],
-                    "genres": row["genres"],
-                    "image_url": image_url
-                })
+                # for _, row in filtered_movies_adjusted.iterrows():
+                #     image_url = get_tmdb_image(row["tmdbId"])
+                #     movies_to_show_adjustedcs.append({
+                #         "title": row["title"],
+                #         "genres": row["genres"],
+                #         "image_url": image_url
+                #     })
 
-            for _, row in filtered_movies_adjusted.iterrows():
-                image_url = get_tmdb_image(row["tmdbId"])
-                movies_to_show_adjustedcs.append({
-                    "title": row["title"],
-                    "genres": row["genres"],
-                    "image_url": image_url
-                })
+                # for _, row in filtered_movies_pearson.iterrows():
+                #     image_url = get_tmdb_image(row["tmdbId"])
+                #     movies_to_show_pearson.append({
+                #         "title": row["title"],
+                #         "genres": row["genres"],
+                #         "image_url": image_url
+                #     })
+            else:
+                # Use content-based filtering
+                top_movie_ids = (
+                    rating_df.groupby('movieId')
+                    .size()
+                    .sort_values(ascending=False)
+                    .head(10)
+                    .index
+                )
 
-            for _, row in filtered_movies_pearson.iterrows():
-                image_url = get_tmdb_image(row["tmdbId"])
-                movies_to_show_pearson.append({
-                    "title": row["title"],
-                    "genres": row["genres"],
-                    "image_url": image_url
-                })
+                # Merge datasets
+                merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
+
+                # Filter top 10 movie
+                filtered_movies = merged_df[merged_df['movieId'].isin(top_movie_ids)].head(10)
+
+                for _, row in filtered_movies.iterrows():
+                    image_url = get_tmdb_image(row["tmdbId"])
+                    movies_to_show_content_based.append({
+                        "title": row["title"],
+                        "genres": row["genres"],
+                        "image_url": image_url
+                    })
+                
+                is_collab = 0
 
     # For the dropdown, load list of movie titles
-    movie_list = movie_df[['movieId', 'title']].to_dict(orient='records')
+    user_list = rating_df['userId'].unique().tolist()
 
-    return render_template("index.html", movie_list=movie_list, movies=movies_to_show, movies_adjusted=movies_to_show_adjustedcs, movies_pearson=movies_to_show_pearson, select_recommend=selected_movie_id)
+    # return render_template("index.html", user_list = user_list, movies = movies_to_show, movies_adjusted = movies_to_show_adjustedcs, movies_pearson = movies_to_show_pearson, select_recommend = selected_movie_id, is_collab = is_collab, movies_to_show_content_based = movies_to_show_content_based)
+    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show)
 
 
 if __name__ == "__main__":
