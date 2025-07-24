@@ -74,7 +74,7 @@ def recommend_movie():
             if selected_user_rating_count >= 15:
                 # Use collaborative filtering
                 relevant_movie_cosine_similarity = get_similar_movies(selected_user_id, rating_df)
-                # relevent_movie_adjustedcs = get_similar_movies_adjusted(selected_user_id, rating_df)
+                relevent_movie_adjustedcs = get_similar_movies_adjusted(selected_user_id, rating_df)
                 # relevant_movie_pearson = get_similar_movies_pearson(selected_user_id, rating_df)
 
                 # Merge datasets
@@ -82,7 +82,7 @@ def recommend_movie():
 
                 # Filter top 10 movie
                 filtered_movies_cosine = merged_df[merged_df['movieId'].isin(relevant_movie_cosine_similarity)].head(10)
-                # filtered_movies_adjusted = merged_df[merged_df['movieId'].isin(relevent_movie_adjustedcs)].head(10)
+                filtered_movies_adjusted = merged_df[merged_df['movieId'].isin(relevent_movie_adjustedcs)].head(10)
                 # filtered_movies_pearson = merged_df[merged_df['movieId'].isin(relevant_movie_pearson)].head(10)
                  
                 # Prepare movie data
@@ -94,13 +94,13 @@ def recommend_movie():
                         "image_url": image_url
                     })
 
-                # for _, row in filtered_movies_adjusted.iterrows():
-                #     image_url = get_tmdb_image(row["tmdbId"])
-                #     movies_to_show_adjustedcs.append({
-                #         "title": row["title"],
-                #         "genres": row["genres"],
-                #         "image_url": image_url
-                #     })
+                for _, row in filtered_movies_adjusted.iterrows():
+                     image_url = get_tmdb_image(row["tmdbId"])
+                     movies_to_show_adjustedcs.append({
+                         "title": row["title"],
+                         "genres": row["genres"],
+                         "image_url": image_url
+                     })
 
                 # for _, row in filtered_movies_pearson.iterrows():
                 #     image_url = get_tmdb_image(row["tmdbId"])
@@ -139,7 +139,7 @@ def recommend_movie():
     user_list = rating_df['userId'].unique().tolist()
 
     # return render_template("index.html", user_list = user_list, movies = movies_to_show, movies_adjusted = movies_to_show_adjustedcs, movies_pearson = movies_to_show_pearson, select_recommend = selected_movie_id, is_collab = is_collab, movies_to_show_content_based = movies_to_show_content_based)
-    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show)
+    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show, movies_adjusted = movies_to_show_adjustedcs)
 
 
 if __name__ == "__main__":
