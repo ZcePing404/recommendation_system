@@ -3,7 +3,6 @@ import warnings
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-
 def get_similar_movies_pearson(selected_movie_id, ratings_df, top_n=10):
     # Create user-movie matrix
     ratings_matrix = ratings_df.pivot_table(index='userId', columns='movieId', values='rating')

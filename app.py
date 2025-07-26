@@ -3,6 +3,7 @@ from cosine_similarity import get_similar_movies
 from adjusted_cosine_similarity import get_similar_movies_adjusted
 from pearson_correlation import get_similar_movies_pearson
 from content_based import recommend_based_genres
+from get_most_popular_movie import get_most_popular_movie
 import requests
 import pandas as pd
 
@@ -54,7 +55,7 @@ def recommend_movie():
     movies_to_show = []
     movies_to_show_adjustedcs = []
     movies_to_show_pearson = []
-    movies_to_show_content_based = []
+    movies_to_show_most_popular = []
     selected_user_id = ''
     is_collab = 1
 
@@ -110,13 +111,16 @@ def recommend_movie():
                 #         "image_url": image_url
                 #     })
             else:
-                # Use content-based filtering
+                C = rating_df['rating'].mean()
+                movies_vote_count_and_avg_rating = pd.DataFrame(rating_df.groupby('movieId')['rating'].count())
+                movies_vote_count_and_avg_rating['rating_average'] = rating_df.groupby('movieId')['rating'].mean()
+                m = movies_vote_count_and_avg_rating['rating'].quantile(0.9)
+                qualified_movies = movies_vote_count_and_avg_rating.copy().loc[movies_vote_count_and_avg_rating['rating'] >= m]
+                qualified_movies['score'] = get_most_popular_movie(qualified_movies, m, C)
+                qualified_movies = qualified_movies.sort_values('score', ascending=False)
+                
                 top_movie_ids = (
-                    rating_df.groupby('movieId')
-                    .size()
-                    .sort_values(ascending=False)
-                    .head(10)
-                    .index
+                    qualified_movies.head(10).index
                 )
 
                 # Merge datasets
@@ -124,22 +128,28 @@ def recommend_movie():
 
                 # Filter top 10 movie
                 filtered_movies = merged_df[merged_df['movieId'].isin(top_movie_ids)].head(10)
+                
 
                 for _, row in filtered_movies.iterrows():
                     image_url = get_tmdb_image(row["tmdbId"])
-                    movies_to_show_content_based.append({
+                    movies_to_show_most_popular.append({
                         "title": row["title"],
                         "genres": row["genres"],
                         "image_url": image_url
                     })
                 
                 is_collab = 0
+                print(top_movie_ids)
+                print(merged_df)
+                print(filtered_movies)
+                
+                
 
     # For the dropdown, load list of movie titles
     user_list = rating_df['userId'].unique().tolist()
 
-    # return render_template("index.html", user_list = user_list, movies = movies_to_show, movies_adjusted = movies_to_show_adjustedcs, movies_pearson = movies_to_show_pearson, select_recommend = selected_movie_id, is_collab = is_collab, movies_to_show_content_based = movies_to_show_content_based)
-    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show)
+    # return render_template("index.html", user_list = user_list, movies = movies_to_show, movies_adjusted = movies_to_show_adjustedcs, movies_pearson = movies_to_show_pearson, select_recommend = selected_movie_id, is_collab = is_collab, movies_most_popular = movies_to_show_most_popular)
+    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show, movies_most_popular = movies_to_show_most_popular)
 
 
 if __name__ == "__main__":
