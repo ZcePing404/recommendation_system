@@ -33,6 +33,5 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
 
     # Return top N recommended movie IDs
     top_recommendations = movie_scores.sort_values(ascending=False).head(top_n_movies)
-    print(top_recommendations)
     
     return top_recommendations.index.tolist()  # return as list of movie IDs

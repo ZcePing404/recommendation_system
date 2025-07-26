@@ -1,30 +1,23 @@
 import pandas as pd
 import warnings
-
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-def get_similar_movies_pearson(selected_movie_id, ratings_df, top_n=10):
-    # Create user-movie matrix
-    ratings_matrix = ratings_df.pivot_table(index='userId', columns='movieId', values='rating')
-    # Count of ratings per movie
-    ratings_count = ratings_df.groupby('movieId')['rating'].count().to_frame(name='num_ratings')
-    # Compute Pearson correlation with selected movie, handling missing users
-    target_ratings = ratings_matrix[selected_movie_id]
-    # Compute correlation with all other movies
-    similar_to_selected = ratings_matrix.corrwith(target_ratings)
-    # Create DataFrame and drop NaNs
-    corr_movies = pd.DataFrame(similar_to_selected, columns=['correlation'])
-    corr_movies.dropna(inplace=True)
-    # Check and Drop the overlapping column before joining
-    if 'rating' in corr_movies.columns:
-        corr_movies = corr_movies.drop(columns=['rating'])
-    # Join with number of ratings
-    corr_movies = corr_movies.join(ratings_count)
-    # Filter movies with sufficient number of ratings
-    # filtered = corr_movies[corr_movies['num_ratings'] > 50]
-    
-    # Return top N most correlated movies
-    return list(corr_movies.sort_values('correlation', ascending=False).head(top_n+1).index)[1:top_n+1]
-
-    #return filtered.sort_values('correlation', ascending=False).head(top_n)
-    #this dataframe contains the correlation values
+def get_similar_movies_pearson(selected_user_id, ratings_df, top_n=10):
+    ratings_matrix = ratings_df.pivot_table(index='movieId', columns='userId', values='rating')
+    target_user = ratings_matrix[selected_user_id]
+    similar_users = ratings_matrix.corrwith(target_user)
+    similar_users = similar_users.sort_values(ascending=False)
+    similar_users = similar_users.drop(labels=[selected_user_id])      #remove target user from the Series
+    user_similarity_scores = list(similar_users.head(20))    #to calculate weighted ratings
+    top_similar_users_id = list(similar_users.head(20).index)
+    # Get the movies that are rated by the similar users
+    movies_rated_by_other_users = ratings_df.loc[ratings_df['userId'].isin(top_similar_users_id)]
+    movies_rated_by_target_user = ratings_df.loc[ratings_df['userId'] == selected_user_id]
+    movies_rated_by_target_user = set(movies_rated_by_target_user['movieId'])
+    movies_not_rated_by_target_user = movies_rated_by_other_users.loc[~movies_rated_by_other_users['movieId'].isin(movies_rated_by_target_user)]
+    movies_not_rated_by_target_user = set(movies_not_rated_by_target_user['movieId'])
+    # Calculate the weighted ratings of the movies
+    similar_user_movie_matrix = ratings_matrix.T.loc[top_similar_users_id]
+    movie_weighted_ratings = similar_user_movie_matrix.fillna(0).T.dot(user_similarity_scores)
+    top_movie_scores = pd.Series(movie_weighted_ratings, index=movie_weighted_ratings.index).sort_values(ascending=False).head(top_n)
+    return top_movie_scores.index.tolist()
