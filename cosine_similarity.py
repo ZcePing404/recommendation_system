@@ -18,6 +18,7 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
     top_similar_users = similar_users.head(top_n_users)
     sim_scores = top_similar_users.values  # numpy array
     top_similar_user_ids = top_similar_users.index.tolist()
+    print(top_similar_user_ids)
 
     # Get the list of user rated movies
     user_rated_movies = set(user_pivot_table.loc[selected_user_id].dropna().index)
@@ -25,6 +26,17 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
     # Remove the user rated movies
     similar_users_ratings = user_pivot_table.loc[top_similar_user_ids].drop(columns=user_rated_movies, errors='ignore')
     similar_users_ratings = similar_users_ratings.dropna(axis=1, how='all') # Remove the unrated movie column by the similar user
+
+    all_user_ids = [selected_user_id] + top_similar_user_ids
+
+# Select their rows from the user_pivot_table
+    combined_ratings = user_pivot_table.loc[all_user_ids]
+    
+
+# Drop columns (i.e., movies) that none of them rated
+    combined_ratings = combined_ratings.dropna(axis=1, how='all')
+    combined_ratings.to_csv("output/similar_user_rating1.csv")
+
 
     # Weighted sum of ratings and sum of similarities
     weighted_ratings = similar_users_ratings.fillna(0).T.dot(sim_scores) #fillna(0) to prevent result is NaN value
@@ -35,3 +47,9 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
     top_recommendations = movie_scores.sort_values(ascending=False).head(top_n_movies)
     
     return top_recommendations.index.tolist()  # return as list of movie IDs
+
+
+
+# Generate cosine_similarity.csv
+    
+# Generate similarity_user_rating1.csv
