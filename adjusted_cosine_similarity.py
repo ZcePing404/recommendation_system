@@ -69,3 +69,26 @@ def get_similar_movies_adjusted(user_id, ratings_df, top_n_users=10, top_n_movie
     combined_ratings.to_csv("output/adjusted_cosine_similarity.csv")
 
     return top_recommendations.index.tolist()
+
+
+# Generate adjsuted_cosine_similarity.csv
+    # Combine selected user and top similar users
+    # all_user_ids = [user_id] + top_similar_user_ids
+
+    # # Get their ratings
+    # combined_ratings = user_pivot_table.loc[all_user_ids]
+
+    # # Keep only the columns (movies) that the selected user has rated
+    # rated_movies = user_pivot_table.loc[user_id].dropna().index
+    # filtered_ratings = combined_ratings[rated_movies]
+
+    # # Save to CSV
+    # filtered_ratings.to_csv("output/adjsuted_cosine_similarity.csv")
+    
+# Generate similarity_user_rating1.csv 
+    # all_user_ids = [user_id] + top_similar_user_ids
+
+    # combined_ratings = user_pivot_table.loc[all_user_ids]
+    
+    # combined_ratings = combined_ratings.dropna(axis=1, how='all')
+    # combined_ratings.to_csv("output/similar_user_rating2.csv")

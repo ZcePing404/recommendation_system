@@ -72,7 +72,6 @@ def recommend_movie():
 
             # Get the number of ratings for the selected movie
             selected_user_rating_count = user_rated_count.get(selected_user_id, 0)  # default to 0 if not found
-            print(selected_user_rating_count)
 
             if selected_user_rating_count >= 15:
                 # Use collaborative filtering

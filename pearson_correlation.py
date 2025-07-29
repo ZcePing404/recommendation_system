@@ -53,20 +53,20 @@ def get_similar_movies_pearson(selected_user_id, ratings_df, top_n=10):
     # print(similar_users_ratings)
     # combined_ratings = pd.concat([selected_user_ratings.T, similar_users_ratings.T]) #combine two pivot table
     # print(combined_ratings)
-    # combined_ratings.to_csv("output/similar_user_ratings3.csv")
+    # combined_ratings.to_csv("output/pearson_similarity.csv")
 
 # Generate similarity_user_rating3.csv
-    # 1. Get movies rated by the selected user
-    user_rated_movies = ratings_matrix[selected_user_id].dropna().index.tolist()
-    # 2. Get movies rated by similar users
-    similar_users_rated_movies = ratings_matrix[top_similar_users_id].dropna(how='all').index.tolist()
-    # 3. Combine and deduplicate
-    all_relevant_movies = sorted(set(user_rated_movies + similar_users_rated_movies))
-    # 4. Filter rows for all relevant movies
-    selected_user_ratings = ratings_matrix.loc[all_relevant_movies, [selected_user_id]]
-    similar_users_ratings = ratings_matrix.loc[all_relevant_movies, top_similar_users_id]
+    # # 1. Get movies rated by the selected user
+    # user_rated_movies = ratings_matrix[selected_user_id].dropna().index.tolist()
+    # # 2. Get movies rated by similar users
+    # similar_users_rated_movies = ratings_matrix[top_similar_users_id].dropna(how='all').index.tolist()
+    # # 3. Combine and deduplicate
+    # all_relevant_movies = sorted(set(user_rated_movies + similar_users_rated_movies))
+    # # 4. Filter rows for all relevant movies
+    # selected_user_ratings = ratings_matrix.loc[all_relevant_movies, [selected_user_id]]
+    # similar_users_ratings = ratings_matrix.loc[all_relevant_movies, top_similar_users_id]
 
-    # 5. Combine into one table (users as rows, movies as columns)
-    combined_ratings = pd.concat([selected_user_ratings.T, similar_users_ratings.T])
-    combined_ratings.to_csv("output/similar_user_ratings3.csv")
+    # # 5. Combine into one table (users as rows, movies as columns)
+    # combined_ratings = pd.concat([selected_user_ratings.T, similar_users_ratings.T])
+    # combined_ratings.to_csv("output/similar_user_ratings3.csv")
 
