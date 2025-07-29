@@ -5,6 +5,7 @@ from pearson_correlation import get_similar_movies_pearson
 from get_most_popular_movie import get_most_popular_movie
 import requests
 import pandas as pd
+import numpy as np
 
 app = Flask(__name__)
 
@@ -42,6 +43,8 @@ def get_tmdb_image(tmdb_id):
     posters = data.get("posters", [])[0]["file_path"]
 
     return f"https://image.tmdb.org/t/p/w500{posters}"
+
+
 
 ## GLOBAL VARIABLE ##
 # Load datasets
@@ -138,9 +141,6 @@ def recommend_movie():
                     })
                 
                 is_collab = 0
-                print(top_movie_ids)
-                print(merged_df)
-                print(filtered_movies)
                 
                 
 
