@@ -4,7 +4,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 from general_functions import count_co_rated_items, get_min_number_of_ratings, qualify_users, shrinkage
 
 
-def get_similar_movies_adjusted(user_id, ratings_df, top_n_users=10, top_n_movies=10, min_co_ratings=75, shrinkage_beta=100):
+def get_similar_movies_adjusted(user_id, ratings_df, top_n_users=10, top_n_movies=10, min_co_ratings=75):
     # Create user-movie matrix
     movie_user_matrix = ratings_df.pivot_table(index='movieId', columns='userId', values='rating')
 
@@ -39,7 +39,7 @@ def get_similar_movies_adjusted(user_id, ratings_df, top_n_users=10, top_n_movie
     similar_users = similarity_df[user_id].drop(user_id).sort_values(ascending=False)
 
     # Shrinkage adjustment
-    shrunk_similar_users = shrinkage(similar_users, co_rating_counts, beta=shrinkage_beta)
+    shrunk_similar_users = shrinkage(similar_users, co_rating_counts, threshold)
     shrunk_similar_users = shrunk_similar_users.sort_values(ascending=False)    
 
     # Select top N similar users
@@ -60,14 +60,6 @@ def get_similar_movies_adjusted(user_id, ratings_df, top_n_users=10, top_n_movie
 
     # Return top movie ids
     top_recommendations = pd.Series(movie_scores, index=movie_scores.index).sort_values(ascending=False).head(top_n_movies)
-
-    #adjusted_cosine_similarity.csv
-    user_rated_movies_list = user_pivot_table.loc[user_id].dropna().index.tolist()
-    selected_user_ratings = user_pivot_table.loc[[user_id], user_rated_movies_list]
-    similar_users_ratings_filtered = user_pivot_table.loc[top_similar_user_ids, user_rated_movies_list]
-    combined_ratings = pd.concat([selected_user_ratings, similar_users_ratings_filtered])
-    combined_ratings.to_csv("output/adjusted_cosine_similarity.csv")
-
     return top_recommendations.index.tolist()
 
 

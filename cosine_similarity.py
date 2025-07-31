@@ -1,17 +1,19 @@
 import pandas as pd
 import numpy as np
 from sklearn.metrics.pairwise import cosine_similarity
-from general_functions import count_co_rated_items, get_min_number_of_ratings, qualify_users
+from general_functions import count_co_rated_items, get_min_number_of_ratings, qualify_users, shrinkage
 
 def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movies=10):
     # Create user-movie matrix
     user_pivot_table = ratings_df.pivot_table(index='userId', columns='movieId', values='rating')
 
     user_rating_count_dict = count_co_rated_items(user_pivot_table.T, selected_user_id)
-    minimum_rating_count = get_min_number_of_ratings(user_rating_count_dict, 90)
-    qualified_users = qualify_users(user_rating_count_dict, minimum_rating_count)
+    minimum_rating_count = get_min_number_of_ratings(user_rating_count_dict, 75)
+    # qualified_users = qualify_users(user_rating_count_dict, minimum_rating_count)
+    # print(qualified_users)
 
-    user_pivot_table = user_pivot_table.loc[user_pivot_table.index.isin(qualified_users)]
+    # user_pivot_table = user_pivot_table.loc[user_pivot_table.index.isin(qualified_users)]
+
     # Fill missing values with movie average (helps compute similarity)
     user_movie_matrix = user_pivot_table.apply(lambda row: row.fillna(row.mean()), axis=1)
 
@@ -21,7 +23,11 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
 
     # Get top N similar users (excluding self)
     similar_users = similarity_df[selected_user_id].drop(index=selected_user_id).sort_values(ascending=False)
-    top_similar_users = similar_users.head(top_n_users)
+    shrunk_similar_users = shrinkage(similar_users, user_rating_count_dict, minimum_rating_count)
+    shrunk_similar_users = shrunk_similar_users.sort_values(ascending=False)
+
+    top_similar_users = shrunk_similar_users.head(top_n_users)
+
     sim_scores = top_similar_users.values  # numpy array
     top_similar_user_ids = top_similar_users.index.tolist()
 
@@ -47,7 +53,7 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
 
     # rated_movies = user_pivot_table.loc[selected_user_id].dropna().index
     # filtered_ratings = combined_ratings[rated_movies]
-    # filtered_ratings.to_csv("output/cosine_similarity1.csv")
+    # filtered_ratings.to_csv("output/cosine_similarity_shrink_no_filter_qualified_user2.csv")
     
 # Generate similarity_user_rating1.csv 
     # all_user_ids = [selected_user_id] + top_similar_user_ids

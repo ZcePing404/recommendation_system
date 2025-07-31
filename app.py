@@ -3,6 +3,7 @@ from cosine_similarity import get_similar_movies
 from adjusted_cosine_similarity import get_similar_movies_adjusted
 from pearson_correlation import get_similar_movies_pearson
 from get_most_popular_movie import get_most_popular_movie
+from general_functions import analyze_all_user_pairwise_coratings
 import requests
 import pandas as pd
 import numpy as np
