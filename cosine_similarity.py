@@ -7,13 +7,6 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
     # Create user-movie matrix
     user_pivot_table = ratings_df.pivot_table(index='userId', columns='movieId', values='rating')
 
-    user_rating_count_dict = count_co_rated_items(user_pivot_table.T, selected_user_id)
-    minimum_rating_count = get_min_number_of_ratings(user_rating_count_dict, 75)
-    # qualified_users = qualify_users(user_rating_count_dict, minimum_rating_count)
-    # print(qualified_users)
-
-    # user_pivot_table = user_pivot_table.loc[user_pivot_table.index.isin(qualified_users)]
-
     # Fill missing values with movie average (helps compute similarity)
     user_movie_matrix = user_pivot_table.apply(lambda row: row.fillna(row.mean()), axis=1)
 
@@ -23,6 +16,10 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
 
     # Get top N similar users (excluding self)
     similar_users = similarity_df[selected_user_id].drop(index=selected_user_id).sort_values(ascending=False)
+
+    # Get the co-rated item and use at least 75% total number of co-rated movie as beta
+    user_rating_count_dict = count_co_rated_items(user_pivot_table.T, selected_user_id)
+    minimum_rating_count = get_min_number_of_ratings(user_rating_count_dict, 75)
     shrunk_similar_users = shrinkage(similar_users, user_rating_count_dict, minimum_rating_count)
     shrunk_similar_users = shrunk_similar_users.sort_values(ascending=False)
 
@@ -53,7 +50,7 @@ def get_similar_movies(selected_user_id, ratings_df, top_n_users=10, top_n_movie
 
     # rated_movies = user_pivot_table.loc[selected_user_id].dropna().index
     # filtered_ratings = combined_ratings[rated_movies]
-    # filtered_ratings.to_csv("output/cosine_similarity_shrink_no_filter_qualified_user2.csv")
+    # filtered_ratings.to_csv("output/cosine_similarity.csv")
     
 # Generate similarity_user_rating1.csv 
     # all_user_ids = [selected_user_id] + top_similar_user_ids
