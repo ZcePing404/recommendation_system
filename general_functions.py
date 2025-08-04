@@ -45,6 +45,34 @@ def shrinkage(similarity_series, co_rating_counts, beta):
         shrunk[user] = sim * factor
     return pd.Series(shrunk).reindex_like(similarity_series)
 
+def get_timestamp_for_target_user(df, target_user, percentile):
+    timestamps = df[df['userId'] == target_user]
+    timestamps = list(timestamps['timestamp'])
+    return np.percentile(timestamps, percentile)
+
+def split_rating_train_test(df, timestamp):
+    user_rating_train = {}
+    user_rating_test = {}
+    for rows in df.itertuples():
+        if rows.timestamp > timestamp:
+            if rows.userId not in user_rating_test:
+                user_rating_test[rows.userId] = [rows.movieId]
+            else:
+                user_rating_test[rows.userId].append(rows.movieId)
+        else:
+            if rows.userId not in user_rating_train:
+                user_rating_train[rows.userId] = [rows.movieId]
+            else:
+                user_rating_train[rows.userId].append(rows.movieId)
+
+    return user_rating_train, user_rating_test
+
+def calculate_hit_rate(recommendations, test_data, target_user):
+    count = 0
+    for r in recommendations:
+        if r in test_data[target_user]:
+            count += 1
+    return count
 
 #No use one just see data
 import itertools

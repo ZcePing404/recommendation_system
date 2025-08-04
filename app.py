@@ -3,7 +3,7 @@ from cosine_similarity import get_similar_movies
 from adjusted_cosine_similarity import get_similar_movies_adjusted
 from pearson_correlation import get_similar_movies_pearson
 from get_most_popular_movie import get_most_popular_movie
-from general_functions import analyze_all_user_pairwise_coratings
+from general_functions import analyze_all_user_pairwise_coratings, get_timestamp_for_target_user, split_rating_train_test, calculate_hit_rate
 import requests
 import pandas as pd
 import numpy as np
@@ -53,6 +53,7 @@ movie_dataset, link_dataset, rating_dataset = load_movie()
 #Retrieve cleaned data
 movie_df, link_df, rating_df = clean_data(movie_dataset, link_dataset, rating_dataset)
 
+
 @app.route("/", methods=["GET", "POST"])
 def recommend_movie():
     movies_to_show = []
@@ -75,10 +76,13 @@ def recommend_movie():
             selected_user_rating_count = user_rated_count.get(selected_user_id, 0)  # default to 0 if not found
 
             if selected_user_rating_count >= 15:
+                timestamp_to_use = get_timestamp_for_target_user(rating_df, selected_user_id, 80)
+                train_data, test_data = split_rating_train_test(rating_df, timestamp_to_use)
+                new_rating_df = rating_df[rating_df['timestamp'] <= timestamp_to_use]
                 # Use collaborative filtering
-                relevant_movie_cosine_similarity = get_similar_movies(selected_user_id, rating_df)
-                relevent_movie_adjustedcs = get_similar_movies_adjusted(selected_user_id, rating_df)
-                relevant_movie_pearson = get_similar_movies_pearson(selected_user_id, rating_df)
+                relevant_movie_cosine_similarity = get_similar_movies(selected_user_id, new_rating_df)
+                relevent_movie_adjustedcs = get_similar_movies_adjusted(selected_user_id, new_rating_df)
+                relevant_movie_pearson = get_similar_movies_pearson(selected_user_id, new_rating_df)
 
                 # Merge datasets
                 merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
@@ -112,6 +116,20 @@ def recommend_movie():
                         "genres": row["genres"],
                         "image_url": image_url
                     })
+
+                #evaluation
+                
+                cosine_hit = calculate_hit_rate(relevant_movie_cosine_similarity, test_data, selected_user_id)
+                adjusted_cos_hit = calculate_hit_rate(relevent_movie_adjustedcs, test_data, selected_user_id)
+                pearson_hit = calculate_hit_rate(relevant_movie_pearson, test_data, selected_user_id)
+
+                print('Algorithm Evaluations:')
+                print('======================')
+                print(f'Cosine similarity hit score          : {cosine_hit} / 10')
+                print(f'Adjusted Cosine similarity hit score : {adjusted_cos_hit} / 10')
+                print(f'Pearson Correlation hit score        : {pearson_hit} / 10')
+
+
             else:
                 C = rating_df['rating'].mean()
                 movies_vote_count_and_avg_rating = pd.DataFrame(rating_df.groupby('movieId')['rating'].count())
