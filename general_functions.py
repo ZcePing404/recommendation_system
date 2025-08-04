@@ -66,6 +66,7 @@ def split_target_user_ratings(matrix, target_user_id, test_size=0.2, random_stat
     return training_matrix, actual_rating
 
 def predict_ratings(training_matrix, target_user_id, test_movies, similarity_scores):
+    print(training_matrix) # can refer to user 414, it has a lot of rated movies which are not ever seen by the all other users
     predictions = {}
 
     for movie in test_movies:
@@ -82,10 +83,10 @@ def predict_ratings(training_matrix, target_user_id, test_movies, similarity_sco
                 weighted_sum += similarity * rating
                 similarity_sum += abs(similarity)
 
-        if similarity_sum > 0:
+        if similarity_sum > 0 and not np.isnan(similarity_sum):
             predicted_rating = weighted_sum / similarity_sum
         else:
-            predicted_rating = np.nan  # or use mean, fallback
+            predicted_rating = 3.0 # use mean rating as predict rating when all the other user didn't see this movie
 
         predictions[movie] = predicted_rating
 
@@ -97,7 +98,7 @@ def calculate_rmse(predicted_ratings, test_ratings):
     for movie_id, actual_rating in test_ratings.items():
         predicted = predicted_ratings.get(movie_id, None)
 
-        if predicted is not None:
+        if predicted is not None and not np.isnan(predicted):
             error = predicted - actual_rating
             squared_errors.append(error ** 2)
 
