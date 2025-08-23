@@ -6,19 +6,16 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 
 #Pearson correlation algorithm
-def get_similar_movies_pearson(selected_user_id, ratings_df, top_n=10):
+def get_similar_movies_pearson(selected_user_id, ratings_df, top_n):
 
     ratings_matrix = ratings_df.pivot_table(index='movieId', columns='userId', values='rating')
 
     user_rating_count_dict = count_co_rated_items(ratings_matrix, selected_user_id)
 
-    minimum_rating_count = get_min_number_of_ratings(user_rating_count_dict, 75)
-
-    qualified_users = qualify_users(user_rating_count_dict, minimum_rating_count)
     target_user = ratings_matrix[selected_user_id]
 
-    ratings_matrix = ratings_matrix.T.loc[qualified_users].T
     similar_users = ratings_matrix.corrwith(target_user)
+    similar_users = shrunk_pearson(similar_users, user_rating_count_dict)
     similar_users = similar_users.sort_values(ascending=False)
     similar_users = similar_users.drop(labels=[selected_user_id])  # remove target user from the Series
 
@@ -42,6 +39,18 @@ def get_similar_movies_pearson(selected_user_id, ratings_df, top_n=10):
         ascending=False).head(top_n)
 
     return top_movie_scores.index.tolist()
+
+
+def shrunk_pearson(corr_series, co_rated_items_dict, beta_value=20):
+    indexList = []
+    valueList = []
+    for ind, val in corr_series.items():
+        indexList.append(ind)
+        n_of_corr_items = co_rated_items_dict[ind]
+        adjusted_score = val * (n_of_corr_items  / (n_of_corr_items + beta_value))
+        valueList.append(adjusted_score)
+
+    return pd.Series(valueList, index=indexList)
 
 # Generate pearson_similarity.csv
     # user_rated_movies = ratings_matrix[selected_user_id].dropna().index.tolist()
