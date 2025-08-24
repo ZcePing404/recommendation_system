@@ -12,12 +12,13 @@ body {
   background-color: black;
   position: sticky;
   top: 0;
+  transition: top 0.3s ease-in-out;
 }
 
 .navbar-container {
   display: flex;
   align-items: center;
-  padding: 0 50px;
+  padding: 0 60px;
   height: 100%;
   color: white;
   font-family: "Sen", sans-serif;
@@ -42,11 +43,18 @@ body {
 }
 
 .menu-list-item {
+  font-family: 'Trebuchet MS', sans-serif;
   margin-right: 30px;
+  color: #fff;
+}
+
+.navbar-container.active .menu-list-item {
+  color: #000;
 }
 
 .menu-list-item.active {
   font-weight: bold;
+  color: black;
 }
 
 .toggle {
@@ -75,32 +83,10 @@ body {
   transition: 1s ease all;
 }
 
-.sidebar {
-  width: 50px;
-  height: 100%;
-  background-color: black;
-  position: fixed;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 60px;
-}
-
-.left-menu-icon {
-  color: white;
-  font-size: 20px;
-  margin-bottom: 40px;
-}
-
 .container {
   background-color: #151515;
   min-height: calc(100vh - 50px);
   color: white;
-}
-
-.content-container {
-  margin-left: 50px;
 }
 
 .featured-content {
@@ -135,6 +121,7 @@ body {
 /* Default (dark mode, etc.) */
 .welcome-text {
     color: white;
+    font-family: 'Montserrat', sans-serif;
 }
 
 /* When toggled to light mode */
@@ -146,7 +133,7 @@ body {
 }
 
 .movie-list-container {
-  padding: 0 20px;
+  padding: 0 clamp(10px, 5vw, 60px) 70px;
 }
 
 .movie-list-wrapper {
@@ -155,22 +142,26 @@ body {
 }
 
 .movie-list {
-  display: flex;
-  align-items: center;
-  height: 300px;
-  transform: translateX(0);
-  transition: all 1s ease-in-out;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr); 
+  gap: 20px; 
 }
 
+
 .movie-list-item {
-  margin-right: 30px;
   position: relative;
+  /*width: 100%; 
+  margin: 0;*/
+  overflow: hidden
+}
+
+.movie-list-title {
+  font-family: 'Montserrat', sans-serif;
+  margin-bottom: 20px;
 }
 
 .movie-list-item:hover .movie-list-item-img {
-  transform: scale(1.2);
-  margin: 0 30px;
-  opacity: 0.5;
+  transform: scale(1.05);
 }
 
 .movie-list-item:hover .movie-list-item-title,
@@ -180,36 +171,48 @@ body {
 }
 
 .movie-list-item-img {
-  transition: all 1s ease-in-out;
-  width: 270px;
-  height: 200px;
-  object-fit: cover;
-  border-radius: 20px;
+  width: 100%;
+  /*height: auto;
+  object-fit: cover;*/
+  display: block;
+  transition: transform 0.3 ease;
+}
+
+.movie-list-item:hover .movie-list-item-img {
+  transform: scale(1.05);
+  filter: blur(4px) brightness(0.7);
 }
 
 .movie-list-item-title {
-  background-color: #333;
+  /*background-color: #333;*/
+  font-family: 'Trebuchet MS', sans-serif;
   padding: 0 10px;
-  font-size: 32px;
+  font-size: 26px;
   font-weight: bold;
   position: absolute;
-  top: 10%;
-  left: 50px;
+  top: 12%;
+  left: 20px;
   opacity: 0;
   transition: 1s all ease-in-out;
 }
 
 .movie-list-item-desc {
-  background-color: #333;
-  padding: 10px;
-  font-size: 14px;
+  /*background-color: #333;*/
+  font-family: 'Trebuchet MS', sans-serif;
+  padding: 0 10px;
+  font-size: 20px;
+  margin-top: 8px;
   position: absolute;
   top: 30%;
-  left: 50px;
   width: 230px;
   opacity: 0;
   transition: 1s all ease-in-out;
 }
+
+.movie-genres li {
+    margin-bottom: 6px;
+}
+
 
 .movie-list-item-button {
   padding: 10px;
@@ -221,23 +224,19 @@ body {
   cursor: pointer;
   position: absolute;
   bottom: 20px;
-  left: 50px;
+  left: 30px;
   opacity: 0;
   transition: 1s all ease-in-out;
 }
 
-.arrow {
-  font-size: 120px;
-  position: absolute;
-  top: 90px;
-  right: 0;
-  color: lightgray;
-  opacity: 0.5;
-  cursor: pointer;
-}
-
 .container.active {
   background-color: white;
+}
+
+.login-container.active {
+  background-color: #f5f5f5; /* keep pure white inside */
+  border: 1px solid #ccc; /* subtle outline for visibility */
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
 .movie-list-title.active {
@@ -245,17 +244,8 @@ body {
 }
 
 .navbar-container.active {
-  background-color: white;
-
-  color: black;
-}
-
-.sidebar.active{
-    background-color: white;
-}
-
-.left-menu-icon.active{
-    color: black;
+  background-color: #f5f5f5; 
+  border-bottom: 1px solid #ddd; 
 }
 
 .toggle.active{
@@ -266,6 +256,11 @@ body {
     background-color: white;
     transform: translateX(-20px);
 }
+
+.navbar.hidden {
+  top: -60px; 
+}
+
 
 @media only screen and (max-width: 940px){
     .menu-container{
