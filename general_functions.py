@@ -1,7 +1,6 @@
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import root_mean_squared_error
 
 #to calculate the number of similar movies rated by all users to the target users
 #return dictionary {user1: overlap_count, user2: overlap_count...}
@@ -21,22 +20,8 @@ def count_co_rated_items(matrix, target_user):
 
     return count_of_similar_ratings
 
-#filters users who meet the minimum number of ratings (to prevent overfitting)
-# return list [user1, user3, user10...]
-def qualify_users(dictionary, minimum_rating_count):
-    qualified_users = []
-    for user, count in dictionary.items():
-        if count >= minimum_rating_count:
-            qualified_users.append(user)
-    return qualified_users
-
-# returns number, minimum number of overlaps
-def get_min_number_of_ratings(ratings_count_dict, percentile):
-    list_of_ratings_count = list(ratings_count_dict.values())
-    return np.percentile(list_of_ratings_count, percentile)
-
 # shrinkage adjustment for similarity scores    #beta havent decide
-def shrinkage(similarity_series, co_rating_counts, beta):
+def shrinkage(similarity_series, co_rating_counts, beta=20):
     shrunk = {}
     for user, sim in similarity_series.items():
         n_common = co_rating_counts.get(user, 0)
@@ -50,14 +35,14 @@ def shrinkage(similarity_series, co_rating_counts, beta):
 def split_target_user_ratings(matrix, target_user_id, test_size=0.2, random_state=42):
     # Step 1: Get all movies rated by the target user
     rated_movies = matrix.loc[target_user_id].dropna().index.tolist()
-    
+
     # Step 2: Split into train and test
     _, test_movies = train_test_split(
         rated_movies, test_size=test_size, random_state=random_state
     )
-    
+    filtered_matrix = matrix[rated_movies].copy()
     # Step 3: Create training matrix by masking test movie ratings
-    training_matrix = matrix.copy()
+    training_matrix = filtered_matrix.copy()
     training_matrix.loc[target_user_id, test_movies] = float('nan')
     
     # Step 4: Store the true ratings of test movies
@@ -66,7 +51,7 @@ def split_target_user_ratings(matrix, target_user_id, test_size=0.2, random_stat
     return training_matrix, actual_rating
 
 def predict_ratings(training_matrix, target_user_id, test_movies, similarity_scores):
-    print(training_matrix) # can refer to user 414, it has a lot of rated movies which are not ever seen by the all other users
+    print("Training Matrix: ", training_matrix) # can refer to user 414, it has a lot of rated movies which are not ever seen by the all other users
     predictions = {}
 
     for movie in test_movies:
@@ -105,4 +90,17 @@ def calculate_rmse(predicted_ratings, test_ratings):
     mse = np.mean(squared_errors)
     rmse = np.sqrt(mse)
     return rmse
+
+
+def weighted_recommendation(similar_users_ratings, similar_scores, top_n):
+    # Convert similarity scores dict to Series for easier math
+    sim_series = pd.Series(similar_scores)
+
+    # Weighted sum: (similarity * rating) / sum(similarity)
+    weighted_scores = similar_users_ratings.fillna(0).T.dot(sim_series) / sim_series.sum()
+
+    # Sort and pick top-N recommendations
+    top_recommendations = weighted_scores.sort_values(ascending=False).head(top_n)
+
+    return sorted(top_recommendations.index.tolist())
 

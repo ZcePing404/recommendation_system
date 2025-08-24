@@ -3,7 +3,7 @@ from cosine_similarity import get_similar_user_cosine
 from adjusted_cosine_similarity import get_similar_movies_adjusted
 from pearson_correlation import get_similar_movies_pearson
 from get_most_popular_movie import get_most_popular_movie
-from general_functions import split_target_user_ratings, predict_ratings, calculate_rmse
+from general_functions import split_target_user_ratings, predict_ratings, calculate_rmse, weighted_recommendation
 import requests
 import pandas as pd
 import numpy as np
@@ -76,56 +76,73 @@ def recommend_movie():
             selected_user_rating_count = user_rated_count.get(selected_user_id, 0)  # default to 0 if not found
 
             if selected_user_rating_count >= 15:
-                user_pivot_table = rating_df.pivot_table(index='userId', columns='movieId', values='rating')
-
                 # Use collaborative filtering
-                user_matrix_cosine_similarity, similarity_scores = get_similar_user_cosine(selected_user_id, rating_df)
-                # user_matrix_adjusted_cosine_similarity = get_similar_movies_adjusted(selected_user_id, rating_df)
-                # user_matrix_pearson_similarity = get_similar_movies_pearson(selected_user_id, rating_df)
-                
-                train_cosine, test_ratings = split_target_user_ratings(user_matrix_cosine_similarity, selected_user_id)
-                # train_adjusted, actual_rating = split_target_user_ratings(user_matrix_adjusted_cosine_similarity, selected_user_id)
-                # train_pearson, actual_rating = split_target_user_ratings(user_matrix_pearson_similarity, selected_user_id)
+                similarity_methods = {
+                    "cosine_similarity": get_similar_user_cosine,
+                    "adjusted_cosine_similarity": get_similar_movies_adjusted,
+                    "pearson_similarity" : get_similar_movies_pearson,
+                }
 
+                results = {}
+
+                ratings_matrix = rating_df.pivot_table(index='userId', columns='movieId', values='rating')
+                # Split into train/test
+                train_matrix, test_ratings = split_target_user_ratings(ratings_matrix, selected_user_id)
                 test_movies = test_ratings.index.tolist()
-                predicted_ratings = predict_ratings(train_cosine, selected_user_id, test_movies, similarity_scores)
 
-                cosine_similarity_rmse_score = calculate_rmse(predicted_ratings, test_ratings)
-                print(cosine_similarity_rmse_score)
-                # print(cosine_similarity_rmse_score)
+                for method_name, similarity_func in similarity_methods.items():
+                    # Get similarity matrix and scores
+                    user_matrix, similarity_scores = similarity_func(selected_user_id, train_matrix)
+                    
+                    # Predict ratings
+                    predicted_ratings = predict_ratings(user_matrix, selected_user_id, test_movies, similarity_scores)
+                    
+                    # Calculate RMSE
+                    rmse_score = calculate_rmse(predicted_ratings, test_ratings)
+                    
+                    # Store in dictionary
+                    results[method_name] = {
+                        "rmse": rmse_score
+                    }
+
+                for method, values in results.items():
+                    print(f"{method} RMSE: {values['rmse']}")
+                
+                best_method = min(results, key=lambda m: results[m]['rmse'])
+                print("\n\nBest method:", best_method)
+
+                best_similarity_func = similarity_methods[best_method]
+
+                final_user_matrix, final_similarity_scores = best_similarity_func(selected_user_id, ratings_matrix)
+
+                user_rated_movies = set(final_user_matrix.loc[selected_user_id].dropna().index)
+                top_similar_user_ids = list(final_similarity_scores.keys())
+
+                # Keep only similar users' ratings, drop movies already seen by target user
+                similar_users_ratings = final_user_matrix.loc[top_similar_user_ids].drop(columns=user_rated_movies, errors='ignore')
+
+                # Drop columns where none of the similar users rated
+                similar_users_ratings = similar_users_ratings.dropna(axis=1, how='all') 
+                
+                recommended_movies = weighted_recommendation(similar_users_ratings, final_similarity_scores, 12)
+
+                print("Weighted recommendations: ", recommended_movies)
+                print("\n\n")
+                
                 # Merge datasets
-                # merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
+                merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
 
                 # Filter top 10 movie
-                # filtered_movies_cosine = merged_df[merged_df['movieId'].isin(user_matrix_cosine_similarity)].head(10)
-                # filtered_movies_adjusted = merged_df[merged_df['movieId'].isin(relevent_movie_adjustedcs)].head(10)
-                # filtered_movies_pearson = merged_df[merged_df['movieId'].isin(relevant_movie_pearson)].head(10)
-                 
-                #evaluation
+                filtered_movies = merged_df[merged_df['movieId'].isin(recommended_movies)].head(12)
+                print(filtered_movies)
                 # Prepare movie data
-                # for _, row in filtered_movies_cosine.iterrows():
-                #     image_url = get_tmdb_image(row["tmdbId"])
-                #     movies_to_show.append({
-                #         "title": row["title"],
-                #         "genres": row["genres"],
-                #         "image_url": image_url
-                #     })
-
-                # for _, row in filtered_movies_adjusted.iterrows():
-                #      image_url = get_tmdb_image(row["tmdbId"])
-                #      movies_to_show_adjustedcs.append({
-                #          "title": row["title"],
-                #          "genres": row["genres"],
-                #          "image_url": image_url
-                #      })
-
-                # for _, row in filtered_movies_pearson.iterrows():
-                #     image_url = get_tmdb_image(row["tmdbId"])
-                #     movies_to_show_pearson.append({
-                #         "title": row["title"],
-                #         "genres": row["genres"],
-                #         "image_url": image_url
-                #     })
+                for _, row in filtered_movies.iterrows():
+                    image_url = get_tmdb_image(row["tmdbId"])
+                    movies_to_show.append({
+                        "title": row["title"],
+                        "genres": row["genres"],
+                        "image_url": image_url
+                    })
 
             else:
                 C = rating_df['rating'].mean()
@@ -157,13 +174,11 @@ def recommend_movie():
                 
                 is_collab = 0
                 
-                
-
+            
     # For the dropdown, load list of movie titles
     user_list = rating_df['userId'].unique().tolist()
 
-    
-    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show, movies_adjusted = movies_to_show_adjustedcs, movies_pearson = movies_to_show_pearson, movies_most_popular = movies_to_show_most_popular)
+    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show, movies_most_popular = movies_to_show_most_popular)
 
 
 if __name__ == "__main__":
