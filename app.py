@@ -154,14 +154,14 @@ def recommend_movie():
                 qualified_movies = qualified_movies.sort_values('score', ascending=False)
                 
                 top_movie_ids = (
-                    qualified_movies.head(10).index
+                    qualified_movies.head(12).index
                 )
 
                 # Merge datasets
                 merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
 
                 # Filter top 10 movie
-                filtered_movies = merged_df[merged_df['movieId'].isin(top_movie_ids)].head(10)
+                filtered_movies = merged_df[merged_df['movieId'].isin(top_movie_ids)].head(12)
                 
 
                 for _, row in filtered_movies.iterrows():
