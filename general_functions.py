@@ -97,7 +97,7 @@ def weighted_recommendation(similar_users_ratings, similar_scores, top_n):
     sim_series = pd.Series(similar_scores)
 
     # Weighted sum: (similarity * rating) / sum(similarity)
-    weighted_scores = similar_users_ratings.fillna(0).T.dot(sim_series) / sim_series.sum()
+    weighted_scores = similar_users_ratings.fillna(0).T.dot(sim_series) / abs(sim_series.sum())
 
     # Sort and pick top-N recommendations
     top_recommendations = weighted_scores.sort_values(ascending=False).head(top_n)
