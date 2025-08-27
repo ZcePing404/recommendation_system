@@ -2,7 +2,7 @@ import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
 from general_functions import count_co_rated_items, shrinkage
 
-def get_similar_user_cosine(selected_user_id, train_matrix, top_n_users=10):
+def get_similar_user_cosine(selected_user_id, train_matrix, top_n_users=20):
     # remove the row that all is NaN value
     user_movie_matrix = train_matrix.dropna(how="all")
      

@@ -6,7 +6,7 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 
 
 #Pearson correlation algorithm
-def get_similar_movies_pearson(selected_user_id, train_matrix, top_n_users=10):
+def get_similar_users_pearson(selected_user_id, train_matrix, top_n_users=20):
     train_matrix = train_matrix.dropna(how="all").T
 
     user_rating_count_dict = count_co_rated_items(train_matrix, selected_user_id)
