@@ -1,8 +1,8 @@
 from flask import Flask, render_template, request
 from cosine_similarity import get_similar_user_cosine
-from adjusted_cosine_similarity import get_similar_movies_adjusted
-from pearson_correlation import get_similar_movies_pearson
-from get_most_popular_movie import get_most_popular_movie
+from adjusted_cosine_similarity import get_similar_users_adjusted
+from pearson_correlation import get_similar_users_pearson
+from get_most_popular_movie import imdb_weighted_rating
 from general_functions import split_target_user_ratings, predict_ratings, calculate_rmse, weighted_recommendation
 import requests
 import pandas as pd
@@ -79,8 +79,8 @@ def recommend_movie():
                 # Use collaborative filtering
                 similarity_methods = {
                     "cosine_similarity": get_similar_user_cosine,
-                    "adjusted_cosine_similarity": get_similar_movies_adjusted,
-                    "pearson_similarity" : get_similar_movies_pearson,
+                    "adjusted_cosine_similarity": get_similar_users_adjusted,
+                    "pearson_similarity" : get_similar_users_pearson,
                 }
 
                 results = {}
@@ -150,7 +150,7 @@ def recommend_movie():
                 movies_vote_count_and_avg_rating['rating_average'] = rating_df.groupby('movieId')['rating'].mean()
                 m = movies_vote_count_and_avg_rating['rating'].quantile(0.9)
                 qualified_movies = movies_vote_count_and_avg_rating.copy().loc[movies_vote_count_and_avg_rating['rating'] >= m]
-                qualified_movies['score'] = get_most_popular_movie(qualified_movies, m, C)
+                qualified_movies['score'] = imdb_weighted_rating(qualified_movies, m, C)
                 qualified_movies = qualified_movies.sort_values('score', ascending=False)
                 
                 top_movie_ids = (
