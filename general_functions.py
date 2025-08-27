@@ -104,3 +104,13 @@ def weighted_recommendation(similar_users_ratings, similar_scores, top_n):
 
     return sorted(top_recommendations.index.tolist())
 
+def get_timestamp_for_target_user(df, target_user, percentile):
+    timestamps = df[df['userId'] == target_user]
+    timestamps = list(timestamps['timestamp'])
+    return np.percentile(timestamps, percentile)
+
+def split_rating_train_test(df, timestamp):
+    user_rating_train = df[df['timestamp'] <= timestamp]
+    user_rating_test = df[df['timestamp'] > timestamp]
+
+    return user_rating_train, user_rating_test
