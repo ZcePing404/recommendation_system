@@ -1,6 +1,7 @@
 from adjusted_cosine_similarity import get_similar_movies_adjusted
 from pearson_correlation import get_similar_movies_pearson
 from get_most_popular_movie import get_most_popular_movie
+from general_functions import get_timestamp_for_target_user, split_rating_train_test
 import pandas as pd
 
 
@@ -21,16 +22,7 @@ def calculate_recall(relevant_movies, movies_liked):
 def calculate_F1_score(precision, recall):
     return 2 * (precision * recall) / (precision + recall)
 
-def get_timestamp_for_target_user(df, target_user, percentile):
-    timestamps = df[df['userId'] == target_user]
-    timestamps = list(timestamps['timestamp'])
-    return np.percentile(timestamps, percentile)
 
-def split_rating_train_test(df, timestamp):
-    user_rating_train = df[df['timestamp'] <= timestamp]
-    user_rating_test = df[df['timestamp'] > timestamp]
-
-    return user_rating_train, user_rating_test
 
 
 if __name__ == '__main__':
@@ -91,13 +83,7 @@ if __name__ == '__main__':
         train_data, test_data = split_rating_train_test(ratings_df, timestamp_to_use)
         relevant_set = test_data[(test_data['userId'] == user) & (test_data['rating'] >= 4)]
         train_matrix = train_data.pivot_table(index='userId', columns='movieId', values='rating')
-        C = ratings_df['rating'].mean()
-        movies_vote_count_and_avg_rating = pd.DataFrame(ratings_df.groupby('movieId')['rating'].count())
-        movies_vote_count_and_avg_rating['rating_average'] = ratings_df.groupby('movieId')['rating'].mean()
-        m = movies_vote_count_and_avg_rating['rating'].quantile(0.9)
-        qualified_movies = movies_vote_count_and_avg_rating.copy().loc[movies_vote_count_and_avg_rating['rating'] >= m]
-        qualified_movies['score'] = get_most_popular_movie(qualified_movies, m, C)
-        qualified_movies = qualified_movies.sort_values('score', ascending=False).index.tolist()
+        
 
         # if len(train_data) >= 20 and len(relevant_set) != 0:
         if len(relevant_set) != 0:
