@@ -35,7 +35,7 @@ def get_movies(user, train_matrix, algorithm, top_n=20):
     return recommendations
 
 
-def get_most_popular_movies(ratings_df, user, top_n=20):
+def get_most_popular_movies(ratings_df, train_data, user, top_n=20):
     C = ratings_df['rating'].mean()
     movies_vote_count_and_avg_rating = pd.DataFrame(ratings_df.groupby('movieId')['rating'].count())
     movies_vote_count_and_avg_rating['rating_average'] = ratings_df.groupby('movieId')['rating'].mean()
@@ -45,13 +45,11 @@ def get_most_popular_movies(ratings_df, user, top_n=20):
     qualified_movies = qualified_movies.sort_values('score', ascending=False).index.tolist()
     recommendations = [movie for movie in qualified_movies if
                        movie not in train_data[train_data['userId'] == user]['movieId']]
-    return recommendations[:20]
+    return recommendations[:top_n]
 
 
 if __name__ == '__main__':
 
-
-    #Find the users with the highest number of ratings
     ratings_df = pd.read_csv('dataset/ratings.csv')
     ratings_matrix = ratings_df.pivot_table(index='userId', columns='movieId', values='rating')
     grouped_by_user = ratings_df.groupby('userId')
@@ -59,45 +57,11 @@ if __name__ == '__main__':
     most_rating_users = most_rating_users.sort_values(ascending=False).index.tolist()
     
 
-    #for IMDB formula
-    # C = ratings_df['rating'].mean()
-    # movies_vote_count_and_avg_rating = pd.DataFrame(ratings_df.groupby('movieId')['rating'].count())
-    # movies_vote_count_and_avg_rating['rating_average'] = ratings_df.groupby('movieId')['rating'].mean()
-    # m = movies_vote_count_and_avg_rating['rating'].quantile(0.9)
-    # qualified_movies = movies_vote_count_and_avg_rating.copy().loc[movies_vote_count_and_avg_rating['rating'] >= m]
-    # qualified_movies['score'] = get_most_popular_movie(qualified_movies, m, C)
-    # qualified_movies = qualified_movies.sort_values('score', ascending=False).index.tolist()
-    # recommendations = [movie for movie in qualified_movies if
-    #                    movie not in train_data[train_data['userId'] == user]['movieId']]
-
-    #for Adjusted Cos sim
-    # final_user_matrix, final_similarity_scores = get_similar_movies_adjusted_(user, train_matrix, top_n_users=20)
-    # user_rated_movies = set(final_user_matrix.loc[user].dropna().index)
-    # top_similar_user_ids = list(final_similarity_scores.keys())
-    # similar_users_ratings = final_user_matrix.loc[top_similar_user_ids].drop(columns=user_rated_movies, errors='ignore')
-    # similar_users_ratings = similar_users_ratings.dropna(axis=1, how='all')
-    # recommendations = weighted_recommendation(similar_users_ratings, final_similarity_scores, 20)
-
-    #for Pearson Correlation
-    # final_user_matrix, final_similarity_scores = get_similar_movies_pearson_(user, train_matrix, top_n_users=20)
-    # user_rated_movies = set(final_user_matrix.loc[user].dropna().index)
-    # top_similar_user_ids = list(final_similarity_scores.keys())
-    # similar_users_ratings = final_user_matrix.loc[top_similar_user_ids].drop(columns=user_rated_movies, errors='ignore')
-    # similar_users_ratings = similar_users_ratings.dropna(axis=1, how='all')
-    # recommendations = weighted_recommendation(similar_users_ratings, final_similarity_scores, 20)
-
-    #for Cosine similarity
-    # final_user_matrix, final_similarity_scores = get_similar_user_cosine(user, train_matrix, top_n_users=20)
-    # user_rated_movies = set(final_user_matrix.loc[user].dropna().index)
-    # top_similar_user_ids = list(final_similarity_scores.keys())
-    # similar_users_ratings = final_user_matrix.loc[top_similar_user_ids].drop(columns=user_rated_movies, errors='ignore')
-    # similar_users_ratings = similar_users_ratings.dropna(axis=1, how='all')
-    # recommendations = weighted_recommendation(similar_users_ratings, final_similarity_scores, 20)
-
     algorithm = {
         "Pearson correlation": get_similar_users_pearson, 
         "cosine similarity": get_similar_user_cosine,
         "adjusted cosine similarity": get_similar_users_adjusted, 
+        "Most popular (IMDB weighted ratings)": imdb_weighted_rating
     }
 
     for name, function in algorithm.items():
@@ -114,13 +78,14 @@ if __name__ == '__main__':
             relevant_set = test_data[(test_data['userId'] == user) & (test_data['rating'] >= 4)]
             train_matrix = train_data.pivot_table(index='userId', columns='movieId', values='rating')
             
-
-            # if len(train_data) >= 20 and len(relevant_set) != 0:
             if len(relevant_set) != 0:
 
-                recommendations = get_movies(user, train_matrix, function, top_n=20)
+                if name == "Most popular (IMDB weighted ratings)":
+                    recommedations = get_most_popular_movies(ratings_df, train_data, user, top_n=20)
+                else:
+                    recommendations = get_movies(user, train_matrix, function, top_n=20)
 
-                relevant_count = find_relevant(recommendations[:20], relevant_set, user)
+                relevant_count = find_relevant(recommendations, relevant_set, user)
 
                 precision = calculate_precision(relevant_count, len(recommendations))
                 recall = calculate_recall(relevant_count, len(relevant_set))
@@ -130,12 +95,6 @@ if __name__ == '__main__':
                 else:
                     F1_score = calculate_F1_score(precision, recall)
 
-
-                # print(f"User ID:{user}")
-                # print(f"==================")
-                # print(f"Precision: {precision}")
-                # print(f"Recall: {recall}")
-                # print(f"F1_score: {F1_score}\n\n")
                 true_positive_list.append(relevant_count)
                 false_positive_list.append(len(recommendations) - relevant_count)
                 false_negative_list.append(len(relevant_set) - relevant_count)

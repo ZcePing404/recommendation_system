@@ -1,12 +1,9 @@
 from flask import Flask, render_template, request
 from cosine_similarity import get_similar_user_cosine
-from adjusted_cosine_similarity import get_similar_users_adjusted
-from pearson_correlation import get_similar_users_pearson
-from get_most_popular_movie import imdb_weighted_rating
-from general_functions import split_target_user_ratings, predict_ratings, calculate_rmse, weighted_recommendation
+from get_most_popular_movie import get_most_popular_movies
+from general_functions import weighted_recommendation
 import requests
 import pandas as pd
-import numpy as np
 
 app = Flask(__name__)
 
@@ -57,8 +54,6 @@ movie_df, link_df, rating_df = clean_data(movie_dataset, link_dataset, rating_da
 @app.route("/", methods=["GET", "POST"])
 def recommend_movie():
     movies_to_show = []
-    movies_to_show_adjustedcs = []
-    movies_to_show_pearson = []
     movies_to_show_most_popular = []
     selected_user_id = ''
     is_collab = 1
@@ -75,45 +70,12 @@ def recommend_movie():
             # Get the number of ratings for the selected movie
             selected_user_rating_count = user_rated_count.get(selected_user_id, 0)  # default to 0 if not found
 
-            if selected_user_rating_count >= 15:
-                # Use collaborative filtering
-                similarity_methods = {
-                    "cosine_similarity": get_similar_user_cosine,
-                    "adjusted_cosine_similarity": get_similar_users_adjusted,
-                    "pearson_similarity" : get_similar_users_pearson,
-                }
-
-                results = {}
+            if selected_user_rating_count >= 15:   # Use collaborative filtering
+    
 
                 ratings_matrix = rating_df.pivot_table(index='userId', columns='movieId', values='rating')
-                # Split into train/test
-                train_matrix, test_ratings = split_target_user_ratings(ratings_matrix, selected_user_id)
-                test_movies = test_ratings.index.tolist()
 
-                for method_name, similarity_func in similarity_methods.items():
-                    # Get similarity matrix and scores
-                    user_matrix, similarity_scores = similarity_func(selected_user_id, train_matrix)
-                    
-                    # Predict ratings
-                    predicted_ratings = predict_ratings(user_matrix, selected_user_id, test_movies, similarity_scores)
-                    
-                    # Calculate RMSE
-                    rmse_score = calculate_rmse(predicted_ratings, test_ratings)
-                    
-                    # Store in dictionary
-                    results[method_name] = {
-                        "rmse": rmse_score
-                    }
-
-                for method, values in results.items():
-                    print(f"{method} RMSE: {values['rmse']}")
-                
-                best_method = min(results, key=lambda m: results[m]['rmse'])
-                print("\n\nBest method:", best_method)
-
-                best_similarity_func = similarity_methods[best_method]
-
-                final_user_matrix, final_similarity_scores = best_similarity_func(selected_user_id, ratings_matrix)
+                final_user_matrix, final_similarity_scores = get_similar_user_cosine(selected_user_id, ratings_matrix)
 
                 user_rated_movies = set(final_user_matrix.loc[selected_user_id].dropna().index)
                 top_similar_user_ids = list(final_similarity_scores.keys())
@@ -145,23 +107,13 @@ def recommend_movie():
                     })
 
             else:
-                C = rating_df['rating'].mean()
-                movies_vote_count_and_avg_rating = pd.DataFrame(rating_df.groupby('movieId')['rating'].count())
-                movies_vote_count_and_avg_rating['rating_average'] = rating_df.groupby('movieId')['rating'].mean()
-                m = movies_vote_count_and_avg_rating['rating'].quantile(0.9)
-                qualified_movies = movies_vote_count_and_avg_rating.copy().loc[movies_vote_count_and_avg_rating['rating'] >= m]
-                qualified_movies['score'] = imdb_weighted_rating(qualified_movies, m, C)
-                qualified_movies = qualified_movies.sort_values('score', ascending=False)
-                
-                top_movie_ids = (
-                    qualified_movies.head(12).index
-                )
+                most_popular_movies = get_most_popular_movies(rating_df)
 
                 # Merge datasets
                 merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
 
                 # Filter top 10 movie
-                filtered_movies = merged_df[merged_df['movieId'].isin(top_movie_ids)].head(12)
+                filtered_movies = merged_df[merged_df['movieId'].isin(most_popular_movies)].head(12)
                 
 
                 for _, row in filtered_movies.iterrows():

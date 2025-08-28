@@ -51,7 +51,7 @@ def split_target_user_ratings(matrix, target_user_id, test_size=0.2, random_stat
     return training_matrix, actual_rating
 
 def predict_ratings(training_matrix, target_user_id, test_movies, similarity_scores):
-    print("Training Matrix: ", training_matrix) # can refer to user 414, it has a lot of rated movies which are not ever seen by the all other users
+    # print("Training Matrix: ", training_matrix) # can refer to user 414, it has a lot of rated movies which are not ever seen by the all other users
     predictions = {}
 
     for movie in test_movies:
