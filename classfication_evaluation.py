@@ -52,7 +52,7 @@ if __name__ == '__main__':
 
 
     #Find the users with the highest number of ratings
-    ratings_df = pd.read_csv('ratings.csv')
+    ratings_df = pd.read_csv('dataset/ratings.csv')
     ratings_matrix = ratings_df.pivot_table(index='userId', columns='movieId', values='rating')
     grouped_by_user = ratings_df.groupby('userId')
     most_rating_users = grouped_by_user['rating'].count()
@@ -103,10 +103,9 @@ if __name__ == '__main__':
         "Pearson correlation": get_similar_users_pearson, 
         "cosine similarity": get_similar_user_cosine,
         "adjusted cosine similarity": get_similar_users_adjusted, 
-        "Most popular movies (IMDB weighted rating)": imdb_weighted_rating
     }
 
-    for name, function in algorithm:
+    for name, function in algorithm.items():
 
         for user in most_rating_users:
             timestamp_to_use = get_timestamp_for_target_user(ratings_df, user, 80)
@@ -131,11 +130,11 @@ if __name__ == '__main__':
                     F1_score = calculate_F1_score(precision, recall)
 
 
-                print(f"User ID:{user}")
-                print(f"==================")
-                print(f"Precision: {precision}")
-                print(f"Recall: {recall}")
-                print(f"F1_score: {F1_score}\n\n")
+                # print(f"User ID:{user}")
+                # print(f"==================")
+                # print(f"Precision: {precision}")
+                # print(f"Recall: {recall}")
+                # print(f"F1_score: {F1_score}\n\n")
                 true_positive_list.append(relevant_count)
                 false_positive_list.append(len(recommendations) - relevant_count)
                 false_negative_list.append(len(relevant_set) - relevant_count)
@@ -144,7 +143,7 @@ if __name__ == '__main__':
                 F1_score_list.append(F1_score)
 
             else:
-                print("Inadequate interactions\n")
+                print(f"User {user}: Inadequate interactions\n")
 
 
 
@@ -161,11 +160,11 @@ if __name__ == '__main__':
         micro_recall = calculate_recall(sum_of_tp, sum_of_tp + sum_of_fn)
         micro_f1 = calculate_F1_score(micro_precision, micro_recall)
 
-        print(f"Macro Precision of {algorithm}: {macro_precision}")
-        print(f"Macro Recall of {algorithm}: {macro_recall}")
-        print(f"Macro F1 score of {algorithm} : {macro_f1}\n\n")
+        print(f"Macro Precision of {name}: {macro_precision}")
+        print(f"Macro Recall of {name}: {macro_recall}")
+        print(f"Macro F1 score of {name} : {macro_f1}\n\n")
 
-        print(f"Micro Precision of {algorithm}: {micro_precision}")
-        print(f"Micro Recall of {algorithm}: {micro_recall}")
-        print(f"Micro F1 score of {algorithm} : {micro_f1}")
+        print(f"Micro Precision of {name}: {micro_precision}")
+        print(f"Micro Recall of {name}: {micro_recall}")
+        print(f"Micro F1 score of {name} : {micro_f1}")
 
