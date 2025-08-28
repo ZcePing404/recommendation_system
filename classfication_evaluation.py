@@ -57,12 +57,7 @@ if __name__ == '__main__':
     grouped_by_user = ratings_df.groupby('userId')
     most_rating_users = grouped_by_user['rating'].count()
     most_rating_users = most_rating_users.sort_values(ascending=False).index.tolist()
-    F1_score_list = []
-    precision_list = []
-    recall_list = []
-    true_positive_list = []
-    false_positive_list = []
-    false_negative_list = []
+    
 
     #for IMDB formula
     # C = ratings_df['rating'].mean()
@@ -106,6 +101,12 @@ if __name__ == '__main__':
     }
 
     for name, function in algorithm.items():
+        F1_score_list = []
+        precision_list = []
+        recall_list = []
+        true_positive_list = []
+        false_positive_list = []
+        false_negative_list = []
 
         for user in most_rating_users:
             timestamp_to_use = get_timestamp_for_target_user(ratings_df, user, 80)
