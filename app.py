@@ -1,5 +1,5 @@
 from flask import Flask, render_template, request
-from cosine_similarity import get_similar_user_cosine
+from adjusted_cosine_similarity import get_similar_users_adjusted
 from get_most_popular_movie import get_most_popular_movies
 from general_functions import weighted_recommendation
 import requests
@@ -75,7 +75,7 @@ def recommend_movie():
 
                 ratings_matrix = rating_df.pivot_table(index='userId', columns='movieId', values='rating')
 
-                final_user_matrix, final_similarity_scores = get_similar_user_cosine(selected_user_id, ratings_matrix)
+                final_user_matrix, final_similarity_scores = get_similar_users_adjusted(selected_user_id, ratings_matrix)
 
                 user_rated_movies = set(final_user_matrix.loc[selected_user_id].dropna().index)
                 top_similar_user_ids = list(final_similarity_scores.keys())
@@ -86,7 +86,7 @@ def recommend_movie():
                 # Drop columns where none of the similar users rated
                 similar_users_ratings = similar_users_ratings.dropna(axis=1, how='all') 
                 
-                recommended_movies = weighted_recommendation(similar_users_ratings, final_similarity_scores, 12)
+                recommended_movies = weighted_recommendation(similar_users_ratings, final_similarity_scores, 20)
 
                 print("Weighted recommendations: ", recommended_movies)
                 print("\n\n")
