@@ -92,7 +92,7 @@ def calculate_rmse(predicted_ratings, test_ratings):
     return rmse
 
 
-def weighted_recommendation(similar_users_ratings, similar_scores, top_n):
+def weighted_recommendation(similar_users_ratings, similar_scores, top_n=20):
     # Convert similarity scores dict to Series for easier math
     sim_series = pd.Series(similar_scores)
 

@@ -15,36 +15,41 @@ similarity_methods = {
                     "Pearson correlation" : get_similar_users_pearson,
                 }
 
-results = {}
 
-
-
+k_values = [5, 10, 20, 30, 50]
+results = {k: {algorithm_name: [] for algorithm_name in similarity_methods} for k in k_values}
 
 
 for method_name, similarity_func in similarity_methods.items():
+    print(f" {method_name}")
+    print( "======================================")
+    print( " k ||          Average RMSE         ||")
+    print( "   ||                               ||")
+    print( "---||-------------------------------||")
 
-    for selected_user_id in users:
-        train_matrix, test_ratings = split_target_user_ratings(ratings_matrix, selected_user_id)
-        test_movies = test_ratings.index.tolist()
-        # Get similarity matrix and scores
-        user_matrix, similarity_scores = similarity_func(selected_user_id, train_matrix)
+    for k in k_values:
+
+        for selected_user_id in users:
+            train_matrix, test_ratings = split_target_user_ratings(ratings_matrix, selected_user_id)
+            test_movies = test_ratings.index.tolist()
+            # Get similarity matrix and scores
+            user_matrix, similarity_scores = similarity_func(selected_user_id, train_matrix, top_n_users=k)
+            
+            # Predict ratings
+            predicted_ratings = predict_ratings(user_matrix, selected_user_id, test_movies, similarity_scores)
+            
+            # Calculate RMSE
+            rmse_score = calculate_rmse(predicted_ratings, test_ratings)
         
-        # Predict ratings
-        predicted_ratings = predict_ratings(user_matrix, selected_user_id, test_movies, similarity_scores)
-        
-        # Calculate RMSE
-        rmse_score = calculate_rmse(predicted_ratings, test_ratings)
-    
 
-        # Store in dictionary
-        if method_name in results:
-            results[method_name].append(rmse_score)
-        else:
-            results[method_name] = [rmse_score]
+            # Store in dictionary
+            results[k][method_name].append(rmse_score)
+
+        average_rmse = sum(results[k][method_name]) / len(results[k][method_name])
+        print(f"{k:-2d} || {average_rmse:-.4f} (tested on {len(results[k][method_name]):-4d} users) ||")
+
+    print("\n\n\n")
 
 
-for method, values in results.items():
-    average_rmse = sum(results[method]) / len(results[method])
-    print(f"{method}: Average RMSE = {average_rmse:4f} (tested on {len(results[method])} users)")
         
 
