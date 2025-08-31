@@ -50,11 +50,46 @@ movie_dataset, link_dataset, rating_dataset = load_movie()
 #Retrieve cleaned data
 movie_df, link_df, rating_df = clean_data(movie_dataset, link_dataset, rating_dataset)
 
+def get_user_watched_movies(user_id, limit=12):
+    """
+    Return a list of dicts containing movies the user has rated before.
+    Each dict: {title, genres, image_url, rating}
+    """
+    try:
+        user_id = int(user_id)
+    except Exception:
+        return []
+
+    user_ratings = rating_df[rating_df['userId'] == user_id].copy()
+    if user_ratings.empty:
+        return []
+
+    # sort by timestamp (most latest first)
+    if 'timestamp' in user_ratings.columns:
+        try:
+            user_ratings = user_ratings.sort_values('timestamp', ascending=True)
+        except Exception:
+            user_ratings = user_ratings
+    merged = pd.merge(user_ratings, movie_df, on='movieId', how='left')
+    merged = pd.merge(merged, link_df[['movieId', 'tmdbId']], on='movieId', how='left')
+
+    watched = []
+    for _, row in merged.head(limit).iterrows():
+        tmdb_id = row.get('tmdbId')
+        image_url = get_tmdb_image(tmdb_id)
+        watched.append({
+            "title": row.get("title"),
+            "genres": row.get("genres"),
+            "image_url": image_url,
+            "rating": row.get("rating")
+        })
+    return watched
 
 @app.route("/", methods=["GET", "POST"])
 def recommend_movie():
     movies_to_show = []
     movies_to_show_most_popular = []
+    movies_watched = []
     selected_user_id = ''
     is_collab = 1
 
@@ -64,6 +99,9 @@ def recommend_movie():
     if request.method == "POST":
         selected_user_id = int(request.form.get("user"))  # Get selected movie from form
         if selected_user_id:
+            # Build watched list (simple display of ratings user already made)
+            movies_watched = get_user_watched_movies(selected_user_id, limit=15)
+
             # count the user rated movie
             user_rated_count = user_list.count()
 
@@ -130,7 +168,7 @@ def recommend_movie():
     # For the dropdown, load list of movie titles
     user_list = rating_df['userId'].unique().tolist()
 
-    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show, movies_most_popular = movies_to_show_most_popular)
+    return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show, movies_most_popular = movies_to_show_most_popular, movies_watched = movies_watched)
 
 
 if __name__ == "__main__":

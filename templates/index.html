@@ -55,6 +55,33 @@
                 </div>
             </form>
         </div>
+        {% if movies_watched %}
+        <div class="movie-list-container">
+            <h1 class="movie-list-title">Movies You’ve Watched</h1>
+            <div class="movie-list-wrapper watched">
+                <button class="arrow arrow-left">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <div class="movie-list">
+                    {% for movie in movies_watched %}
+                    <div class="movie-list-item">
+                        {% if movie.image_url %}
+                            <img class="movie-list-item-img" src="{{ movie.image_url }}" alt="{{ movie.title }}">
+                        {% else %}
+                            <p>No image available</p>
+                        {% endif %}
+                        <span class="movie-list-item-title">{{ movie.title }}</span>
+                        <p class="movie-list-item-desc">{{ movie.genres }}</p>
+                        <button class="movie-list-item-button">Watch</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button class="arrow arrow-right">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+        {% endif %}
         {% if is_collab == 1 %}
             {% if movies %}
             <div class="movie-list-container">
