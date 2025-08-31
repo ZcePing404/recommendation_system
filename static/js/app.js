@@ -1,3 +1,23 @@
+const watchedWrappers = document.querySelectorAll('.movie-list-wrapper.watched');
+
+watchedWrappers.forEach((wrapper) => {
+    const movieList = wrapper.querySelector('.movie-list');
+    const leftArrow = wrapper.querySelector('.arrow-left');
+    const rightArrow = wrapper.querySelector('.arrow-right');
+    const scrollAmount = 300;
+
+    // Left arrow click → scroll left
+    leftArrow.addEventListener('click', () => {
+        movieList.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    });
+
+    // Right arrow click → scroll right
+    rightArrow.addEventListener('click', () => {
+        movieList.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    });
+});
+
+
 const ball = document.querySelector(".toggle-ball");
 const items = document.querySelectorAll(
   ".container,.movie-list-title,.navbar-container,.sidebar,.left-menu-icon,.toggle"
