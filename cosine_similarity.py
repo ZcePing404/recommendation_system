@@ -28,21 +28,4 @@ def get_similar_user_cosine(selected_user_id, train_matrix, top_n_users=20):
     filtered_ratings_matrix = train_matrix.loc[all_user_ids]
 
     return filtered_ratings_matrix, similarity_scores
-    
-# Generate cosine_similarity.csv
-    # all_user_ids = [selected_user_id] + top_similar_user_ids
-
-    # combined_ratings = user_pivot_table.loc[all_user_ids]
-
-    # rated_movies = user_pivot_table.loc[selected_user_id].dropna().index
-    # filtered_ratings = combined_ratings[rated_movies]
-    # filtered_ratings.to_csv("output/cosine_similarity.csv")
-    
-# Generate similarity_user_rating1.csv 
-    # all_user_ids = [selected_user_id] + top_similar_user_ids
-
-    # combined_ratings = user_pivot_table.loc[all_user_ids]
-    
-    # combined_ratings = combined_ratings.dropna(axis=1, how='all')
-    # combined_ratings.to_csv("output/similar_user_rating1.csv")
 

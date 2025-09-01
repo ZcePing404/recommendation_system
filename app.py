@@ -63,7 +63,7 @@ def get_user_watched_movies(user_id, limit=12):
     user_ratings = rating_df[rating_df['userId'] == user_id].copy()
     if user_ratings.empty:
         return []
-
+    print(user_ratings)
     # sort by timestamp (most latest first)
     if 'timestamp' in user_ratings.columns:
         try:
@@ -72,7 +72,7 @@ def get_user_watched_movies(user_id, limit=12):
             user_ratings = user_ratings
     merged = pd.merge(user_ratings, movie_df, on='movieId', how='left')
     merged = pd.merge(merged, link_df[['movieId', 'tmdbId']], on='movieId', how='left')
-
+    print(merged)
     watched = []
     for _, row in merged.head(limit).iterrows():
         tmdb_id = row.get('tmdbId')
