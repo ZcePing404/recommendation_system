@@ -97,7 +97,17 @@ def recommend_movie():
     user_list = rating_df.groupby('userId')['movieId']
 
     if request.method == "POST":
-        selected_user_id = int(request.form.get("user"))  # Get selected movie from form
+        selected_user = request.form.get("user") # Get selected movie from form
+
+        if not selected_user:
+            selected_user_id = ''
+            movies_to_show = []
+            movies_to_show_most_popular = []
+            movies_watched = []
+            is_collab = 1
+        else:
+            selected_user_id = int(selected_user)
+
         if selected_user_id:
             # Build watched list (simple display of ratings user already made)
             movies_watched = get_user_watched_movies(selected_user_id, limit=15)
