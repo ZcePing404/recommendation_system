@@ -139,13 +139,9 @@ def recommend_movie():
                 print("Weighted recommendations: ", recommended_movies)
                 print("\n\n")
                 
-                # Merge datasets
                 merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
-
-                # Filter top 10 movie
                 filtered_movies = merged_df[merged_df['movieId'].isin(recommended_movies)].head(12)
-                print(filtered_movies)
-                # Prepare movie data
+
                 for _, row in filtered_movies.iterrows():
                     image_url = get_tmdb_image(row["tmdbId"])
                     movies_to_show.append({
@@ -157,10 +153,8 @@ def recommend_movie():
             else:
                 most_popular_movies = get_most_popular_movies(rating_df)
 
-                # Merge datasets
                 merged_df = pd.merge(movie_df, link_df[['movieId', 'tmdbId']], on='movieId')
 
-                # Filter top 10 movie
                 filtered_movies = merged_df[merged_df['movieId'].isin(most_popular_movies)].head(12)
                 
 
@@ -175,7 +169,7 @@ def recommend_movie():
                 is_collab = 0
                 
             
-    # For the dropdown, load list of movie titles
+    # For the dropdown, load list of user id
     user_list = rating_df['userId'].unique().tolist()
 
     return render_template("index.html", user_list = user_list, is_collab = is_collab, select_recommend = selected_user_id, movies = movies_to_show, movies_most_popular = movies_to_show_most_popular, movies_watched = movies_watched)
