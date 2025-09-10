@@ -6,7 +6,7 @@ def get_similar_user_cosine(selected_user_id, train_matrix, top_n_users=20):
     # remove the row that all is NaN value
     user_movie_matrix = train_matrix.dropna(how="all")
      
-    # Fill missing values with movie average (helps compute similarity)
+    # Fill missing values with user average (helps compute similarity)
     user_movie_matrix = user_movie_matrix.apply(lambda row: row.fillna(row.mean()), axis=1)
 
     # Compute cosine similarity between users
